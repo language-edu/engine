@@ -777,3 +777,11 @@ ol.talk .tans summary{padding:3px 10px;font-size:14px}
 
 .fcauto{display:inline-flex;align-items:center;gap:.3em;font-size:.9em;font-weight:600;cursor:pointer;white-space:nowrap}
 .fcauto input{width:1.1em;height:1.1em;margin:0}
+
+/* qselect: pytanie z listy nad odpowiedzią */
+.qs{list-style:none;padding:0;display:grid;gap:14px;counter-reset:q}
+.qs li{counter-increment:q;display:grid;gap:6px}
+.qs .qsq{display:flex}
+.qs .qsa{background:var(--blue-soft);border-radius:10px;padding:8px 12px;font-weight:600}
+select.gapsel{max-width:100%;margin:0 4px}
+.media a.btn.ghost.watch{color:var(--blue)}

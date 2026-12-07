@@ -16,7 +16,7 @@ const IMAGES = PAGE.IMAGES || {};
 if (TEACHER_MODE && T.images) Object.assign(IMAGES, T.images);
 const RULES = PAGE.RULES || {};
 const asPlain = (list, extra) => (list || []).map(x => x.group ? x : Object.assign({ plain: true, type: "html" }, extra || {}, x));
-const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer"];
+const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer", "qselect"];
 const GAME_TYPES = ["reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "picture"];
 const isGame = x => GAME_TYPES.includes(x.type);
 const coll = (list, extra) => asPlain(list, Object.assign({ coll: true }, extra || {}));
@@ -814,10 +814,11 @@ function mediaBlock(key){
   const e = toEmbed(url);
   const src = m.embed ? toEmbed(m.embed).src : e.src;
   if (e.audio) box.append(el("audio", { controls: "", preload: "none", src: e.src }));
-  else { const fr = el("iframe", { class: m.type === "audio" ? "audio" : "video", src, allow: "autoplay; fullscreen; encrypted-media; picture-in-picture", allowfullscreen: "", loading: "lazy", title: m.title || key });
+  else { const fr = el("iframe", { class: m.type === "audio" ? "audio" : "video", src, allow: "autoplay; fullscreen; encrypted-media; picture-in-picture", allowfullscreen: "", title: m.title || key });
     box.append(fr); };
   const lk = el("a", { class: "mopen", href: m.embed ? url : e.open, target: "_blank", rel: "noopener" }, "Open it in a new tab ↗");
-  if (m.type === "audio") box.querySelector(".ttl").append(lk); else box.append(el("br"), lk);
+  if (m.type === "audio") box.append(el("a", { class: "btn ghost small watch", href: m.embed ? url : e.open, target: "_blank", rel: "noopener", style: "display:inline-block;margin-top:8px;text-decoration:none" }, "▶ Doesn't play? Open the recording in a new tab ↗"));
+  else box.append(el("br"), lk);
   return box;
 }
 
@@ -1018,6 +1019,31 @@ const RENDER = {
       sels.forEach((sel, i) => { const g = sel.value === ex.match[i]; if (g) ok++; setState(sel, g ? "ok" : "bad"); });
       report(r, ok, groups.length + sels.length, new Set(), true);
     }, () => { s.v = {}; s.m = {}; save(); groups.forEach(([w, p]) => { w.classList.remove("st-ok", "st-bad"); p(); }); sels.forEach(sel => { sel.value = ""; setState(sel, ""); sel.echo(); }); });
+  },
+
+  /* --- pytanie wybierane z listy rozwijanej NAD odpowiedzią (dobierz pytanie do odpowiedzi)
+       options: {a:"pytanie…"}, items: ["odpowiedź", …], key: ["a", …] --- */
+  qselect(r){
+    const ex = r.ex, s = st(ex.id); s.m = s.m || {};
+    if (ex.media) r.body.append(mediaBlock(ex.media));
+    const letters = Object.keys(ex.options); const sels = [];
+    const ol = el("ol", { class: "items qs noselect" });
+    ex.items.forEach((text, i) => {
+      const sel = el("select", { class: "pasel", "aria-label": "question for answer " + (i + 1) },
+        el("option", { value: "" }, "— choose the question —"),
+        letters.map(L => el("option", { value: L }, ex.options[L])));
+      sel.value = s.m[i] || "";
+      sel.addEventListener("change", () => { s.m[i] = sel.value; save(); setState(sel, ""); });
+      sels.push(sel);
+      ol.append(el("li", null, el("div", { class: "qsq" }, sel), el("div", { class: "qsa" }, el("span", { class: "arr" }, "↳ "), text)));
+    });
+    r.body.append(ol);
+    r.solvers = () => sels.map((sel, i) => () => { sel.value = ex.key[i]; s.m[i] = sel.value; save(); setState(sel, "ok"); });
+    addControls(r, () => {
+      let ok = 0;
+      sels.forEach((sel, i) => { const g = sel.value === ex.key[i]; if (g) ok++; setState(sel, g ? "ok" : "bad"); });
+      report(r, ok, sels.length, new Set(), ok < sels.length);
+    }, () => { s.m = {}; save(); sels.forEach(sel => { sel.value = ""; setState(sel, ""); }); });
   },
 
   /* --- pytanie z rozsypanych słów + odpowiedź
@@ -1660,9 +1686,13 @@ const RENDER = {
         return;
       }
       const n = +m[1];
-      const f = guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + n }));
-      f.style.width = (ex.widths && ex.widths[n]) || "11ch"; f.value = s.v[n] || "";
-      f.addEventListener("input", () => { s.v[n] = f.value; save(); setState(f, ""); });
+      const ch = ex.choices && ex.choices[n];   /* choices: {n: ["opcja", …]} = lista rozwijana zamiast pola do wpisania */
+      const f = ch ? el("select", { class: "pasel gapsel", "aria-label": "gap " + n }, el("option", { value: "" }, "—"), ch.map(o => el("option", { value: o }, o)))
+                   : guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + n }));
+      if (!ch) f.style.width = (ex.widths && ex.widths[n]) || "11ch";
+      f.value = s.v[n] || "";
+      const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
+      f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
       fields.push([f, n]); line.append(el("sup", null, String(n)), f);
     });
     r.body.append(box);
