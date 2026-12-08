@@ -225,7 +225,7 @@ function makeCard(ex, num){
     if (TEACHER_MODE && sec.childNodes.length > 1){
       const ml = el("div", { class: "mleft" }), mr = el("div", { class: "mright" });
       const vids = [];
-      [...sec.childNodes].slice(1).forEach(n => { const md = n.classList && n.classList.contains("media"); if (md && !n.querySelector("iframe.audio, audio")) vids.push(n); else (md ? mr : ml).append(n); });
+      [...sec.childNodes].slice(1).forEach(n => { const md = n.classList && n.classList.contains("media"); if (md && !n.querySelector("iframe.audio, audio")) vids.push(n); else if (n.classList && n.classList.contains("bkpre")) vids.push(n); else (md ? mr : ml).append(n); });   /* tekst z książki (pre) też na całą szerokość */
       sec.append(el("div", { class: "metarow" }, ml, mr), ...vids); sec._mr = mr;   /* filmy zostają na całą szerokość */
     }
     if (pics && ex.side !== false) sec.append(el("div", { class: "bkrow" }, pics, body)); else sec.append(body);
@@ -1675,6 +1675,10 @@ const RENDER = {
       if (part === "\n"){ line = el("div"); box.append(line); return; }
       const m = part.match(/^\{(\d+)\}$/);
       if (!m){
+        if (!line.childNodes.length){   /* "---" = pozioma kreska, "# Tytuł" = nagłówek części (textgaps) */
+          if (part === "---"){ line.className = "tgdiv"; return; }
+          if (/^# /.test(part)){ line.className = "tgh"; line.append(part.slice(2)); return; }
+        }
         if (ex.speakers && !line.childNodes.length){
           const sp = part.match(/^([A-Z][a-z]+):\s?(.*)$/s);
           if (sp){ line.append(el("span", { class: "who" }, sp[1] + ":"), sp[2]); return; }
@@ -2288,7 +2292,7 @@ const RENDER = {
     showAns.addEventListener("click", () => { const it = items[order[k]]; if (!it.answer) return; ans.innerHTML = ""; ans.append("✅ " + it.answer, " ", multi ? sayBtn(it.say) : ""); ans.hidden = false; });
     const cnt = el("span", { class: "score" });
     const go = d => { k = (k + d + order.length) % order.length; load(); };
-    function load(){ img.src = items[order[k]].src; ans.hidden = true; cnt.textContent = multi ? (k + 1) + " / " + order.length : ""; reset(); }
+    function load(){ img.style.transition = "none"; reset(); void img.offsetWidth; img.src = items[order[k]].src; ans.hidden = true; cnt.textContent = multi ? (k + 1) + " / " + order.length : ""; requestAnimationFrame(() => requestAnimationFrame(() => { img.style.transition = ""; })); }   /* najpierw rozmycie (bez animacji), potem nowy obrazek: bez mignięcia ostrego */
     if (mode === "blur"){
       const LV = ex.levels || [18, 7, 0]; let st = 0;
       const info = el("span", { class: "score" });
