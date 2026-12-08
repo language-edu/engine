@@ -64,7 +64,7 @@ function bookLesson(){
     if (BOOKS[bk] && bk !== last){ out.push({ group: BOOKS[bk][1], coll: true, open: bk !== "WB" }); last = bk; }
     out.push(ex);
   });
-  const rest = all.filter(e => !used.has(e.id) && e.type !== "note");
+  const rest = all.filter(e => !used.has(e.id) && e.type !== "note" && !e.group);
   const extra = rest.filter(e => e.type !== "video").concat(T.extra || []), vids = rest.filter(e => e.type === "video");
   if (extra.length) out.push({ group: "➕ Extra (not in the books)", coll: true }, ...extra.map(e => Object.assign({}, e, { coll: true })));
   /* filmy (vids) są w Materials, nie w lekcji */
@@ -173,6 +173,7 @@ const ISSUE_TXT = {
 };
 function setState(f, s){
   f.classList.remove("st-ok","st-bad","st-form","st-wait");
+  if (s === "" && f.dataset && f.dataset.fit){ delete f.dataset.fit; f.style.fontSize = ""; }
   if (s === "ok") f.classList.add("st-ok");
   else if (s === "form") f.classList.add("st-form");
   else if (s === "bad" || s === "empty") f.classList.add("st-bad");
@@ -376,14 +377,31 @@ function ansText(alts){
   if (plain != null) return plain.split("|")[0].trim();
   return alts[0].replace(/^\s*KWG?:/i, "").split("+").map(g => g.split("/")[0].trim()).join(" … ");
 }
+/* szerokość luki dopasowana do najdłuższej akceptowanej odpowiedzi (wzory KW: pomijane); null = brak danych */
+function fitCh(alts){
+  const L = [].concat(alts).flatMap(a => String(a).split("|")).map(a => a.trim()).filter(a => a && !/^KWG?:/i.test(a)).map(a => a.length);
+  return L.length ? Math.max(8, Math.max(...L) + 3) : null;
+}
+const fitW = n => "min(" + n + "ch, calc(100% - 2ch))";
+/* po „Show all”: jeśli odpowiedź i tak się nie mieści (wąski ekran), zmniejsz czcionkę pola, żeby nic nie było ucięte */
+function fitText(f){
+  if (!f.clientWidth) return;
+  let size = parseFloat(getComputedStyle(f).fontSize);
+  while (f.scrollWidth > f.clientWidth + 1 && size > 10){ size -= 1; f.style.fontSize = size + "px"; f.dataset.fit = "1"; }
+}
+function fitOnShow(f){
+  if (f.clientWidth){ fitText(f); return; }
+  if (typeof ResizeObserver === "undefined") return;
+  const ro = new ResizeObserver(() => { if (f.clientWidth){ ro.disconnect(); fitText(f); } }); ro.observe(f);
+}
 function fill(f, alts){
   alts = [].concat(alts).map(String);
   if (alts.length && alts.every(a => /^\s*KWG?:/i.test(a))){
     /* odpowiedź otwarta: pokaż, jakich słów oczekujemy */
     f.value = "✱ " + alts[0].replace(/^\s*KWG?:/i, "").split("+").map(g => g.split("/").map(x => x.trim()).join(" / ")).join("  +  ");
-    f.dispatchEvent(new Event("input")); setState(f, "wait"); f.title = "Open answer – it must contain these words"; return;
+    f.dispatchEvent(new Event("input")); setState(f, "wait"); f.title = "Open answer – it must contain these words"; fitOnShow(f); return;
   }
-  f.value = ansText(alts); f.dispatchEvent(new Event("input")); setState(f, "ok");
+  f.value = ansText(alts); f.dispatchEvent(new Event("input")); setState(f, "ok"); fitOnShow(f);
 }
 function srcTag(s){ return el("span", { class: "src src-" + s }, s); }
 function tt(summary, cls, ...kids){
@@ -1169,7 +1187,7 @@ const RENDER = {
     const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") }); const fields = [];
     ex.items.forEach((it, i) => {
       const f = guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + (i + 1) }));
-      f.value = s.v[i] || ""; f.style.width = Math.max(8, (String(it[1][0]).split("|")[0].length + 3)) + "ch";
+      f.value = s.v[i] || ""; f.style.width = "min(" + (fitCh(it[1]) || 11) + "ch, 100%)";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, it[1].flatMap(x => String(x).split("|").map(t => t.trim()))]);   /* „a|b” = dwie poprawne odpowiedzi */
       ol.append(el("li", null, it[0], f, it[2]));
@@ -1190,7 +1208,8 @@ const RENDER = {
         if (!m){ p.append(part); return; }
         const n = +m[1];
         const f = guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + n }));
-        f.style.width = "11ch"; f.value = s.v[n] || "";
+        const kk = ex.answers || keyFromConfig(ex.keyFrom), w = kk && fitCh(String(kk[n - 1] || "").split("|"));
+        f.style.width = w ? fitW(w) : "11ch"; f.value = s.v[n] || "";
         f.addEventListener("input", () => { s.v[n] = f.value; save(); setState(f, ""); });
         fields.push([f, n]);
         p.append(el("sup", null, String(n)), f);
@@ -1704,7 +1723,7 @@ const RENDER = {
       const ch = ex.choices && ex.choices[n];   /* choices: {n: ["opcja", …]} = lista rozwijana zamiast pola do wpisania */
       const f = ch ? el("select", { class: "pasel gapsel", "aria-label": "gap " + n }, el("option", { value: "" }, "—"), ch.map(o => el("option", { value: o }, o)))
                    : guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + n }));
-      if (!ch) f.style.width = (ex.widths && ex.widths[n]) || "11ch";
+      if (!ch){ const kk = ex.answers || keyFromConfig(ex.keyFrom), w = kk && fitCh(String(kk[n - 1] || "").split("|")); f.style.width = (ex.widths && ex.widths[n]) || (w ? fitW(w) : "11ch"); }
       f.value = s.v[n] || "";
       const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
@@ -1724,7 +1743,12 @@ const RENDER = {
     if (ex.textLink) r.body.append(el("p", { class: "hint" }, "You can find the text ", el("a", { class: "textlink", href: "#ex-" + ex.textLink }, "here"), "."));
     const ol = el("ol", { class: "items open" }); const fields = [];
     ex.items.forEach((q, i) => {
-      const f = guard(el("input", { class: "gap", type: "text", "aria-label": "answer " + (i + 1) }));
+      /* pole wielowierszowe (textarea) rośnie razem z odpowiedzią, więc nic nie jest ucięte ani przewijane */
+      const f = guard(el("textarea", { class: "gap grow", rows: "1", "aria-label": "answer " + (i + 1) }));
+      f.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+      const grow = () => { f.style.height = "auto"; if (f.scrollHeight) f.style.height = (f.scrollHeight + f.offsetHeight - f.clientHeight) + "px"; };
+      f.addEventListener("input", grow);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(grow).observe(f);
       f.value = s.v[i] || "";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push(f);
