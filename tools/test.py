@@ -98,6 +98,18 @@ def main():
                 }""")
                 pg.wait_for_timeout(300)
                 n, bad = res
+                has_ra = pg.evaluate("() => [...document.querySelectorAll('.ttools button')].some(b => b.textContent.includes('Reset all'))")
+                if ver and not has_ra: bad.append("teacher page lacks the 'Reset all' button")
+                if not ver and has_ra: bad.append("student page has the 'Reset all' button")
+                if ver and has_ra:
+                    left = pg.evaluate("""() => {
+                      document.querySelectorAll('section.ex').forEach(s => { const a = [...s.querySelectorAll('button')].find(b => b.textContent.includes('Show all')); if (a) a.click(); });
+                      const ra = [...document.querySelectorAll('.ttools button')].find(b => b.textContent.includes('Reset all'));
+                      ra.click(); ra.click();
+                      return [...document.querySelectorAll("section.ex input[type=text]")].filter(i => i.value).length;
+                    }""")
+                    pg.wait_for_timeout(300)
+                    if left: bad.append(f"{left} text field(s) still filled after 'Reset all'")
                 problems += [f"{name}: {x}" for x in bad]
                 problems += [f"{name}: JS error: {e}" for e in errs]
                 print(f"{'OK ' if not bad and not errs else 'ERR'} {name}: {n} cards")

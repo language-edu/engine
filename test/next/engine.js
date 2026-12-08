@@ -604,6 +604,17 @@ function teacherTools(){
     document.querySelectorAll("details.tt[open]").forEach(d => d.open = false);
     Object.values(REG).forEach(r => { if (r.revealed && r.reset) r.reset(); });
   };
+  const rall = el("button", { type: "button", title: "Reset all exercises on this page (click twice to confirm)" }, "↺ Reset all");
+  let rt = 0;
+  rall.addEventListener("click", () => {
+    if (!rt){ rall.textContent = "Sure? Click again"; rall.classList.add("warn"); rt = setTimeout(() => { rt = 0; rall.textContent = "↺ Reset all"; rall.classList.remove("warn"); }, 3000); return; }
+    clearTimeout(rt); rt = 0; rall.textContent = "↺ Reset all"; rall.classList.remove("warn");
+    doHide();
+    Object.values(REG).forEach(r => {
+      if (r.reset) r.reset();
+      else { const b = [...r.body.querySelectorAll("button")].find(x => /Reset|Start again/.test(x.textContent)); if (b) b.click(); }
+    });
+  });
   const doProj = () => { const on = document.body.classList.toggle("proj"); proj.setAttribute("aria-pressed", on); };
   hide.addEventListener("click", doHide); proj.addEventListener("click", doProj);
   document.addEventListener("keydown", e => {
@@ -630,7 +641,7 @@ function teacherTools(){
     refreshB.addEventListener("click", () => DB.refresh());
     window.addEventListener("teacher-db", () => { refreshB.classList.toggle("spin", DB.status.busy); refreshB.title = DB.status.msg || ("Last refresh: " + (DB.status.time || "—")); refreshB.classList.toggle("warn", /⚠/.test(DB.status.msg)); });
   }
-  return el("div", { class: "ttools noselect" }, filt, tools, refreshB, hide, proj);
+  return el("div", { class: "ttools noselect" }, filt, tools, refreshB, hide, rall, proj);
 }
 function toolsPanel(){
   const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
