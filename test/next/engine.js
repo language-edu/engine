@@ -64,7 +64,7 @@ function bookLesson(){
     if (BOOKS[bk] && bk !== last){ out.push({ group: BOOKS[bk][1], coll: true, open: bk !== "WB" }); last = bk; }
     out.push(ex);
   });
-  const rest = all.filter(e => !used.has(e.id) && e.type !== "note");
+  const rest = all.filter(e => !used.has(e.id) && e.type !== "note" && !e.group);
   const extra = rest.filter(e => e.type !== "video").concat(T.extra || []), vids = rest.filter(e => e.type === "video");
   if (extra.length) out.push({ group: "➕ Extra (not in the books)", coll: true }, ...extra.map(e => Object.assign({}, e, { coll: true })));
   /* filmy (vids) są w Materials, nie w lekcji */
