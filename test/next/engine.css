@@ -144,7 +144,8 @@ ol.items.nonum{list-style:none;padding-left:0}
 /* open questions */
 .open li{margin-bottom:16px}
 .open .q{font-weight:700;margin-bottom:6px}
-.open input.gap{width:100%;max-width:640px}
+.open input.gap,.open textarea.gap{width:100%;max-width:640px}
+textarea.gap{display:block;resize:none;overflow:hidden;line-height:1.3;min-height:0}
 .summarytext{line-height:2.4;max-width:70ch}
 .summarytext sup{font-weight:800;color:var(--blue);margin-right:2px}
 

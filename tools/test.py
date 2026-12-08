@@ -110,6 +110,14 @@ def main():
                     }""")
                     pg.wait_for_timeout(300)
                     if left: bad.append(f"{left} text field(s) still filled after 'Reset all'")
+                if ver:   # telefon: po „Show all” żadna odpowiedź nie może być ucięta (luka dopasowana do odpowiedzi)
+                    pg.set_viewport_size({"width": 390, "height": 800})
+                    pg.evaluate("""() => { document.querySelectorAll('details').forEach(d => d.open = true);
+                      document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
+                      document.querySelectorAll('section.ex').forEach(s => { const a = [...s.querySelectorAll('button')].find(b => b.textContent.includes('Show all')); if (a) a.click(); }); }""")
+                    pg.wait_for_timeout(600)
+                    cut = pg.evaluate("""() => [...document.querySelectorAll('section.ex input[type=text], section.ex textarea.gap')].filter(i => i.clientWidth && (i.scrollWidth > i.clientWidth + 1 || i.scrollHeight > i.clientHeight + 1)).map(i => (i.closest('section.ex') || {}).id + ': ' + i.value.slice(0, 40))""")
+                    bad += [f"answer cut off on a phone after Show all: {c}" for c in cut]
                 problems += [f"{name}: {x}" for x in bad]
                 problems += [f"{name}: JS error: {e}" for e in errs]
                 print(f"{'OK ' if not bad and not errs else 'ERR'} {name}: {n} cards")
