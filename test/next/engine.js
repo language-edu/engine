@@ -1983,6 +1983,36 @@ const RENDER = {
     r.body.append(el("div", { style: "margin:0 0 10px" }, btn), ul);
   },
 
+  /* --- 🖼 zakryj słowa i nazwij czynności ze zdjęć: items: [{ img, en }] lub [[img, en]]; tryby: jedno zdjęcie po kolei / wszystkie --- */
+  photosay(r){
+    const ex = r.ex, items = (ex.items || []).map(it => Array.isArray(it) ? { img: it[0], en: it[1] } : it);
+    let mode = "one", i = 0, shown = false; const seen = new Set();
+    const stage = el("div", { class: "psstage" }), grid = el("div", { class: "psgrid", style: "--cols:" + (ex.cols || 6) }), cnt = el("span", { class: "score" });
+    const bOne = el("button", { class: "btn small", type: "button" }, "One photo at a time"), bAll = el("button", { class: "btn small ghost", type: "button" }, "All photos");
+    const bShow = el("button", { class: "btn", type: "button" }, "Show answer"), bNext = el("button", { class: "btn ghost", type: "button" }, "Next photo →"), bRand = el("button", { class: "btn ghost", type: "button" }, "🎲 Random");
+    const bAns = el("button", { class: "btn", type: "button" }, "Show all answers");
+    const cards = items.map((it, k) => { const c = el("figure", { class: "pscard" }, picEl(it.img, ""), el("figcaption", null, sayBtn(it.en), el("span", { class: "en" }, it.en))); c.addEventListener("click", () => c.classList.toggle("on")); return c; });
+    grid.append(...cards);
+    const paint = () => {
+      bOne.classList.toggle("ghost", mode !== "one"); bAll.classList.toggle("ghost", mode !== "all");
+      stage.hidden = mode !== "one"; grid.hidden = mode !== "all"; bShow.hidden = bNext.hidden = bRand.hidden = mode !== "one"; bAns.hidden = mode !== "all";
+      if (mode === "one"){
+        stage.innerHTML = ""; const it = items[i];
+        stage.append(el("figure", { class: "pscard big" + (shown ? " on" : "") }, picEl(it.img, ""), el("figcaption", null, sayBtn(it.en), el("span", { class: "en" }, it.en))));
+        bShow.textContent = shown ? "Hide answer" : "Show answer"; cnt.textContent = "Photo " + (i + 1) + " of " + items.length;
+      } else cnt.textContent = "Click a photo to see the word";
+    };
+    const go = d => { i = (i + d + items.length) % items.length; shown = false; paint(); };
+    bOne.addEventListener("click", () => { mode = "one"; paint(); }); bAll.addEventListener("click", () => { mode = "all"; paint(); });
+    bShow.addEventListener("click", () => { shown = !shown; paint(); });
+    bNext.addEventListener("click", () => go(1));
+    bRand.addEventListener("click", () => { seen.add(i); let pool = items.map((_, k) => k).filter(k => !seen.has(k)); if (!pool.length){ seen.clear(); pool = items.map((_, k) => k).filter(k => k !== i); } i = pool[Math.floor(Math.random() * pool.length)]; shown = false; paint(); });
+    bAns.addEventListener("click", () => { const on = cards.some(c => !c.classList.contains("on")); cards.forEach(c => c.classList.toggle("on", on)); bAns.textContent = on ? "Hide all answers" : "Show all answers"; });
+    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, bOne, bAll), stage, grid, el("div", { class: "controls" }, bShow, bNext, bRand, bAns, cnt), el("p", { class: "hint fckeys" }, "Keys: Space = show answer · → next photo · ← back"));
+    KEY_BOXES.push({ box: r.sec, key: k => { if (mode !== "one") return false; if (k === " " || k === "Space"){ shown = !shown; paint(); return true; } if (k === "ArrowRight"){ go(1); return true; } if (k === "ArrowLeft"){ go(-1); return true; } return false; } });
+    paint();
+  },
+
   build(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     const ol = el("ol", { class: "items build" }); const fields = [];
@@ -3015,6 +3045,10 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
   /* narzędzia nauczyciela (All / Tools / Hide…) na telefonie chowają się przy przewijaniu w dół i wracają przy przewijaniu w górę, żeby nie zasłaniały przycisków ćwiczeń */
   { let ly = scrollY; addEventListener("scroll", () => { const tt = document.querySelector(".ttools"), y = scrollY; if (tt) tt.classList.toggle("away", innerWidth <= 600 && y > ly && y > 120); ly = y; }, { passive: true }); }
   Object.values(REG).forEach(r => { RENDER[r.ex.type](r); if (TEACHER_MODE){ if (r.sec._left) r.body.querySelectorAll(":scope > .media").forEach(m => { if (m.querySelector("iframe.audio, audio")) r.sec._left.append(m); }); if (r.sec._mr){ r.body.querySelectorAll(":scope > .media").forEach(m => { if (m.querySelector("iframe.audio, audio")) r.sec._mr.append(m); }); r.sec.querySelector(".metarow").classList.toggle("solo", !r.sec._mr.children.length); } bankDnD(r.sec); gameReset(r); } });
+  /* zdjęcia o zbyt małej rozdzielczości: jeśli „cover” rozciąga obraz ponad 1,3×, pokaż go w naturalnych proporcjach (bez rozmycia i kadrowania), przy górze kolumny */
+  const soften = img => { const k = Math.max(img.clientWidth / (img.naturalWidth || 1), img.clientHeight / (img.naturalHeight || 1));
+    if (img.naturalWidth && k > 1.3 && /cover/.test(getComputedStyle(img).objectFit)){ img.classList.add("lowres"); const f = img.closest("figure"); if (f) f.classList.add("lowres"); } };
+  document.querySelectorAll(".ppic img").forEach(img => { if (img.complete) soften(img); else img.addEventListener("load", () => soften(img)); });
   if (PAGE.hub) hubDashboard(main, header);
   navEl.addEventListener("click", e => {
     const a = e.target.closest("a[href^='#ex-']"); if (!a) return;

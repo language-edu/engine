@@ -981,6 +981,22 @@ ol.items.aligned input.gap{width:100% !important}
 .tall > .ttbody{padding:6px 14px 12px}
 .tall ol.talk{max-width:none;margin:0;padding-left:2.4em}
 .tall ol.talk > li{padding:4px 8px}
+
+/* photosay: zakryj słowa, nazwij czynności */
+.psstage{display:flex;justify-content:flex-start;margin:0 0 12px}
+.psgrid{align-items:start;display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:10px;margin:0 0 12px}
+.psgrid[hidden],.psstage[hidden]{display:none}
+.pscard{margin:0;border:2px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.pscard img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.psgrid .pscard figcaption{min-height:58px;font-size:14px}
+.pscard figcaption{min-height:44px;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;visibility:hidden}
+.pscard.on figcaption{visibility:visible}
+.pscard.big img{aspect-ratio:auto;object-fit:contain}
+.pscard.big{width:min(100%,400px);cursor:default}
+.pscard.big figcaption{font-size:22px;min-height:60px}
+@media (max-width:700px){.psgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pwrap .ppic.lowres{align-self:start;min-height:0;background:transparent}
+.pwrap .ppic img.lowres{height:auto;max-width:100%;object-fit:contain;border-radius:12px}
 /* przełącznik motywu */
 .topbar .themebtn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;line-height:1;padding:0;display:grid;place-items:center}
 .topbar .themebtn:hover{background:rgba(255,255,255,.28)}

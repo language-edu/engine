@@ -88,6 +88,16 @@ def main():
                 pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)))
                 pg.goto(f"http://127.0.0.1:{port}/{name}.html")
                 pg.wait_for_timeout(1500)
+                lowres = pg.evaluate("""() => { document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
+                  document.querySelectorAll('details').forEach(d => d.open = true);
+                  return [...document.querySelectorAll('section.ex img')].map(i => { const r = i.getBoundingClientRect(), n = i.naturalWidth, nh = i.naturalHeight, sec = i.closest('section.ex');
+                    if (r.width < 40 || !n) return null;
+                    const k = /cover/.test(getComputedStyle(i).objectFit) ? Math.max(r.width / n, r.height / nh) : r.width / n;
+                    return k > 1.05 ? [sec ? sec.id : '?', n, Math.round(r.width), k.toFixed(2)] : null; }).filter(Boolean); }""")
+                seen_lr = set()
+                for sid, n, w, k in lowres:
+                    if (sid, n) in seen_lr: continue
+                    seen_lr.add((sid, n)); print(f"WARN  {name}: {sid}: image {n}px wide is enlarged x{k} (shown at {w}px): blurry, ask for a sharper picture or shrink it")
                 res = pg.evaluate("""() => {
                   document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
                   const out = [];
