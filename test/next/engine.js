@@ -1932,7 +1932,15 @@ const RENDER = {
       box.append(main);
       if (ex.tiles) box.append(el("div", { class: "gtiles", style: "--cols:" + (ex.cols || ex.tiles.length) }, ex.tiles.map(t => el("div", { class: "gtile " + (t.c || "") },
         el("div", { class: "gth" }, t.icon ? el("span", { class: "gi" }, t.icon) : null, t.title), el("div", { class: "gtl" }, t.lines.map(l => el("div", { html: l }))), t.foot ? el("small", null, t.foot) : null))));
-      if (ex.rhyme) box.append(el("div", { class: "grhyme" }, el("span", { class: "gi" }, "🎵"), el("div", { html: ex.rhyme })));
+      if (ex.rhyme){   /* rymowanka: dwa dwuwiersze, kluczowe słowa wyróżnione (rhymeHl: [...]), 🔊 czyta całość */
+        const lines = ex.rhyme.replace(/<\/?b>/g, "").split(/<br\s*\/?>/i).map(x => x.trim()).filter(Boolean);
+        const hl = (ex.rhymeHl || []).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        const mark = t => hl.length ? t.replace(new RegExp("(" + hl.join("|") + ")", "gi"), "<b>$1</b>") : t;
+        const plainTxt = lines.map(l => l.replace(/<[^>]*>/g, "")).join(" ");
+        const body = el("div", { class: "grbody" });
+        for (let i = 0; i < lines.length; i += 2) body.append(el("p", { html: lines.slice(i, i + 2).map(mark).join("<br>") }));
+        box.append(el("div", { class: "grhyme" }, el("div", { class: "grtop" }, el("span", { class: "gi" }, "🎵"), el("span", null, "Rhyme"), sayBtn(plainTxt)), body));
+      }
       r.body.append(box);
       return;
     }
