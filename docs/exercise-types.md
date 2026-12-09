@@ -21,7 +21,10 @@ Wspólne pola: `id`, `type`, `title`, `page` (numer strony z książki, widoczny
 | `open` | pytania otwarte | `items`, `keyFrom` (`KW:`), `textLink` |
 | `build` | ułóż zdanie | `items: [[[słowa], ["Zdanie."]]]` |
 | `order` | dialog w kolejności | `lines`, `photo` |
-| `roleplay` | dialog z ukrywaniem roli | `from` |
+| `roleplay` | dialog z ukrywaniem roli | `from` (zablokowany do ułożenia `order`) albo `lines` / `free: true` (od razu dostępny) |
+| `grammarcard` | karta gramatyczna bez sprawdzania | `cards: [{ title, lines: ["HTML"] }]`, `note` |
+| `sounds` | dźwięki z odsłuchem (Sound Bank) | `groups: [{ sym, key, img, words }]` |
+| `vocabbank` | lista słów: zdjęcie, IPA, 🔊, polski | `items: [{ en, ipa, pl, img }]`, `speak` |
 | `wordsearch` | wykreślanka + tabela | `grid`, `words`, `heads`, `rows` |
 | `hive` | plaster miodu, klikanie po kolei | `cells`, `path`, `marks`, `bees` |
 | `puzzle` | kawałki obrazków do przeciągnięcia | `pieces`, `groups`, `clues`, `full` |
