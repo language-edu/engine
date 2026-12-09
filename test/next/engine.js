@@ -206,7 +206,15 @@ function makeCard(ex, num){
   }
   if (ex.instr) sec.append(el("p", { class: "instr" }, ex.instr));
   if (ex.hint) sec.append(el("p", { class: "hint" }, ex.hint));
-  if (ex.pl && !TEACHER_MODE) sec.append(el("p", { class: "pl-note", lang: "pl", html: "<span>PL</span>" + ex.pl }));   /* notka po polsku pod poleceniem (tylko uczeń) */
+  if (ex.pl && !TEACHER_MODE){   /* notka po polsku pod poleceniem (tylko uczeń); przycisk PL zwija ją, wybór pamiętany dla wszystkich ćwiczeń */
+    const plb = el("button", { type: "button", class: "pl-toggle", "aria-label": "Polish translation: show or hide" }, "PL"), plt = el("span", { class: "pl-text", html: ex.pl });
+    const plbox = el("p", { class: "pl-note", lang: "pl" }, plb, plt);
+    const plApply = c => { document.querySelectorAll(".pl-note").forEach(n => { n.classList.toggle("closed", c); const b = n.querySelector(".pl-toggle"); if (b) b.setAttribute("aria-expanded", c ? "false" : "true"); }); };
+    let plClosed = false; try { plClosed = localStorage.getItem("pl-closed") === "1"; } catch (e) {}
+    plb.addEventListener("click", () => { const c = !plbox.classList.contains("closed"); try { localStorage.setItem("pl-closed", c ? "1" : "0"); } catch (e) {} plApply(c); });
+    plbox.classList.toggle("closed", plClosed); plb.setAttribute("aria-expanded", plClosed ? "false" : "true");
+    sec.append(plbox);
+  }
   if (TEACHER_MODE) teacherBlocks(ex).forEach(b => sec.append(b));
   /* pola dla ćwiczeń z książki: bookMedia (nagranie/film), pics (wycinki z książki), pre (tekst do przeczytania) */
   if (ex.bookMedia) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
@@ -2921,6 +2929,8 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
   });
   const setNavH = () => { const tb = document.querySelector(".topbar"); if (tb) document.documentElement.style.setProperty("--navh", tb.offsetHeight + "px"); };
   setNavH(); addEventListener("resize", setNavH);
+  /* narzędzia nauczyciela (All / Tools / Hide…) na telefonie chowają się przy przewijaniu w dół i wracają przy przewijaniu w górę, żeby nie zasłaniały przycisków ćwiczeń */
+  { let ly = scrollY; addEventListener("scroll", () => { const tt = document.querySelector(".ttools"), y = scrollY; if (tt) tt.classList.toggle("away", innerWidth <= 600 && y > ly && y > 120); ly = y; }, { passive: true }); }
   Object.values(REG).forEach(r => { RENDER[r.ex.type](r); if (TEACHER_MODE){ if (r.sec._left) r.body.querySelectorAll(":scope > .media").forEach(m => { if (m.querySelector("iframe.audio, audio")) r.sec._left.append(m); }); if (r.sec._mr){ r.body.querySelectorAll(":scope > .media").forEach(m => { if (m.querySelector("iframe.audio, audio")) r.sec._mr.append(m); }); r.sec.querySelector(".metarow").classList.toggle("solo", !r.sec._mr.children.length); } bankDnD(r.sec); gameReset(r); } });
   if (PAGE.hub) hubDashboard(main, header);
   navEl.addEventListener("click", e => {
