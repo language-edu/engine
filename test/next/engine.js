@@ -1867,17 +1867,18 @@ const RENDER = {
     const ex = r.ex;
     const ul = el("ul", { class: "phrases noselect" });
     ex.items.forEach(([en, pl]) => {
-      const li = el("li", null, ex.speak ? sayBtn(en) : null, el("span", { class: "en" }, en), el("span", { class: "pl" }, pl));
+      const li = el("li", null, ex.speak ? sayBtn(en) : null, el("div", { class: "ptx" }, el("span", { class: "en" }, en), el("span", { class: "pl" }, pl)));
       li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
       ul.append(li);
     });
-    const btn = el("button", { class: "btn", type: "button" }, "Cover phrases");
+    ul.style.setProperty("--r", Math.ceil(ex.items.length / 2));   /* dwie kolumny wypełniane kolumnami: bez samotnej karty w ostatnim rzędzie */
+    const btn = el("button", { class: "tgl", type: "button" }, "👁 Hide English");
     btn.addEventListener("click", () => {
       const c = ul.classList.toggle("covered");
       ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
-      btn.textContent = c ? "Show phrases" : "Cover phrases";
+      btn.textContent = c ? "👁 Show English" : "👁 Hide English";
     });
-    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, btn), ul);
+    r.body.append(el("div", { style: "margin:0 0 10px" }, btn), ul);
   },
 
   /* --- 🧠 karta gramatyczna (bez sprawdzania): cards: [{ title, lines: ["HTML", …] }], note --- */
@@ -1965,13 +1966,13 @@ const RENDER = {
       li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
       ul.append(li);
     });
-    const btn = el("button", { class: "btn", type: "button" }, "Cover English");
+    const btn = el("button", { class: "tgl", type: "button" }, "👁 Hide English");
     btn.addEventListener("click", () => {
       const c = ul.classList.toggle("covered");
       ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
-      btn.textContent = c ? "Show English" : "Cover English";
+      btn.textContent = c ? "👁 Show English" : "👁 Hide English";
     });
-    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, btn), ul);
+    r.body.append(el("div", { style: "margin:0 0 10px" }, btn), ul);
   },
 
   build(r){
