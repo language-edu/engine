@@ -2958,6 +2958,12 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
   const B = document.body;
   if (TEACHER_MODE) B.classList.add("teacher");
   const header = el("header", { class: "topbar" }, el("nav", { id: "nav", "aria-label": "Exercises" }));
+  { const mq = matchMedia("(prefers-color-scheme: dark)"); let saved = ""; try { saved = localStorage.getItem("theme") || ""; } catch (e) {}
+    const apply = () => { const d = saved ? saved === "dark" : mq.matches; document.documentElement.dataset.theme = d ? "dark" : "light"; tb.textContent = d ? "☀️" : "🌙"; tb.title = d ? "Light mode" : "Dark mode"; tb.setAttribute("aria-label", tb.title); };
+    const tb = el("button", { class: "themebtn noselect", type: "button" });
+    tb.addEventListener("click", () => { saved = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", saved); } catch (e) {} apply(); });
+    if (mq.addEventListener) mq.addEventListener("change", () => { if (!saved) apply(); });
+    header.append(tb); apply(); }
   const hero = el("div", { class: "hero" });
   hero.innerHTML = PAGE.hero || '<svg viewBox="0 0 120 110" aria-hidden="true"><circle cx="60" cy="55" r="40" fill="#F2C94C"/></svg>';
   const sub = PAGE.hub ? (PAGE.description || "") : TEACHER_MODE
