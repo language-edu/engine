@@ -1205,7 +1205,9 @@ const RENDER = {
       el("div", null, ex.look.map(([a, b]) => el("span", { class: "lp" }, a, el("b", null, " → "), b)))));
     if (ex.bank) r.body.append(el("div", { class: "bank noselect" }, ex.bank.map(b => el("span", null, b))));
     if (ex.example) r.body.append(el("div", { class: "bubbles noselect" }, el("div", { class: "bub" }, ex.example[0]), el("div", { class: "bub r" }, ex.example[1])));
-    const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") }); const fields = [];
+    /* krótkie pozycje (np. „meet →”) w 8+ wierszach: dwie kolumny, numer i słowo w stałych kolumnach, pola równo */
+    const shortList = ex.items.length >= 8 && !ex.cls && ex.items.every(it => (String(it[0]).replace(/<[^>]*>/g, "").length + String(it[2] || "").length) <= 20);
+    const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") + (shortList ? " short" : "") }); const fields = [];
     ex.items.forEach((it, i) => {
       const f = guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + (i + 1) }));
       f.value = s.v[i] || ""; f.style.width = "min(" + (fitCh(it[1]) || 11) + "ch, 100%)";
@@ -1747,7 +1749,7 @@ const RENDER = {
     const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + (ex.posts ? " posts" : "") + (ex.list ? " numlist" : "") + " noselect" }); const fields = [];
     if (ex.notes != null){ if (ex.notes) box.append(el("img", { src: IMAGES[ex.notes], alt: "", draggable: "false" })); box.append(el("div", { class: "nt" }, ex.title)); }
     /* list: numerowana lista z równymi polami; example: pierwszy wiersz podany (np. „1. shopping”), luki numerowane od 2 */
-    if (ex.list && ex.example) box.append(el("div", null, el("span", { class: "nn" }, "1."), el("span", { class: "exw" }, ex.example)));
+    if (ex.list && ex.example) box.append(el("div", null, el("span", { class: "nn" }, "1."), el("span", { class: "exw exfield" }, ex.example, el("span", { class: "extick", "aria-hidden": "true" }, "✓"))));
     const nOff = ex.list && ex.example ? 1 : 0;
     let line = el("div"), lastGap = null; box.append(line);
     ex.text.split(/(\{\d+\}|\n)/).forEach(part => {
@@ -1799,7 +1801,10 @@ const RENDER = {
       wrap.append(box);
       if (ex.postPic) wrap.append(el("figure", { class: "ppic" }, picEl(ex.postPic, "")));
       r.body.append(wrap);
-    } else r.body.append(box);
+    } else {
+      if (ex.list && fields.length + nOff >= 8) box.style.setProperty("--r", Math.ceil((fields.length + nOff) / 2));
+      r.body.append(box);
+    }
     r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
     addControls(r, () => {
       const key = ex.answers || keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
