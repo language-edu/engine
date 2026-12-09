@@ -522,6 +522,7 @@ function teacherBlocks(ex){
 const MAT_ORDER = ["Do druku", "Testy", "Skills Booster", "Plickers", "Blooket", "Inne"];
 /* kolejność w „Do druku”: short test, TRF, Extra support, karty pracy, reszta */
 const RODZAJ_RANK = { "short test": 0, "trf": 1, "extra support": 2, "karty pracy": 3 };
+const lessonRank = l => { l = String(l == null ? "" : l); return /^\d+$/.test(l) ? +l : /^[A-Za-z]$/.test(l) ? l.toUpperCase().charCodeAt(0) - 64 : 100; };   /* 1, 2, 3 albo A, B, C; PE, RC itp. na końcu */
 const PRINT_RANK = m => { const r = RODZAJ_RANK[String(m.rodzaj || "").toLowerCase()]; if (r != null) return r; const t = m.tytul || "";   /* pole rodzaj ma pierwszeństwo, tytuł to zapas dla starych wpisów */
   return /^Short test/i.test(t) ? 0 : /\(TRF\)/.test(t) ? 1 : /Extra support/i.test(t) ? 2 : /Karty pracy/i.test(t) ? 3 : 4; };
 function materialsBox(){
@@ -2640,13 +2641,14 @@ const RENDER = {
     r.body.append(ed.box, el("div", { class: "wheelw" }, cv), el("div", { class: "controls" }, b), res);
     draw();
   },
+  /* kolejność lekcji: 1, 2, 3 albo A, B (litera = numer w alfabecie), potem PE, RC itp. */
   /* --- spis stron lekcji: list: [{ series, unit, lesson, title, student, teacher }] --- */
   lessons(r){
     const by = {};
     (r.ex.list || []).forEach(x => { (by[x.series] = by[x.series] || []).push(x); });
     const box = el("div");
     Object.keys(by).forEach(sr => {
-      const rows = by[sr].sort((a, b) => a.unit - b.unit || a.lesson - b.lesson).map(x => el("tr", null, el("td", null, "U" + x.unit + " L" + x.lesson), el("td", null, x.title),
+      const rows = by[sr].sort((a, b) => a.unit - b.unit || lessonRank(a.lesson) - lessonRank(b.lesson)).map(x => el("tr", null, el("td", null, "U" + x.unit + " " + (/^\d+$/.test(String(x.lesson)) ? "L" + x.lesson : x.lesson)), el("td", null, x.title),
         el("td", null, x.student ? el("a", { href: x.student, target: "_blank", rel: "noopener" }, "👧 student ↗") : "—"),
         el("td", null, x.teacher ? el("a", { href: x.teacher, target: "_blank", rel: "noopener" }, "🧑‍🏫 teacher ↗") : "—")));
       box.append(el("details", { class: "tt sub", open: "" }, el("summary", null, sr + " (" + by[sr].length + ")"), el("div", { class: "ttbody" }, el("table", { class: "lc lsn" }, rows))));

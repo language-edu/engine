@@ -1,0 +1,13 @@
+{
+  "_comment": "Konfiguracja jednej serii. Bez haseł i tokenów: te idą ze zmiennych środowiskowych (patrz publish.py).",
+  "series": "KOD-SERII",
+  "base_url": "https://language-edu.github.io/NAZWA-REPO",
+  "salt": "WSTAW_SOL_SERII",
+  "engine_version": "v1",
+  "engine_url": "https://language-edu.github.io/engine",
+  "db_url": "",
+  "db_sheet": "1aIB4cm9CvJDJScAR7KoouZpwlDBTugTRcxdbYunezOQ",
+  "materials": "materialy.tsv",
+  "sources_dir": "lessons",
+  "forbidden": ["NAZWA_PODRECZNIKA", "NAZWA_SERII", "NAZWA_WYDAWNICTWA"]
+}

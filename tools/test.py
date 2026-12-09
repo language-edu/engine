@@ -28,6 +28,13 @@ def sources(args):
     return out
 
 
+def ordinal(lesson):
+    """1, 2, 3 albo A, B, C (lekcje z literą); PE, RC i inne bez numeru nie mają poprzedniej lekcji"""
+    if lesson.isdigit():
+        return int(lesson)
+    return {"A": 1, "B": 2, "C": 3, "D": 4}.get(lesson.upper())
+
+
 def meta(path):
     s = open(path, encoding="utf-8").read()
     g = lambda k: (re.search(r'\b' + k + r':\s*"?([^",\n]+)"?', s) or [None, ""])[1].strip()
@@ -52,7 +59,7 @@ def main():
     info = [(p,) + meta(p) for p in srcs]
     for i, (p, slug, unit, lesson) in enumerate(info):
         cmd = [sys.executable, os.path.join(HERE, "build.py"), p, "--out", site, "--engine", "/engine"]
-        prev = [q for q, _, u, l in info if u == unit and l.isdigit() and lesson.isdigit() and int(l) == int(lesson) - 1]
+        prev = [q for q, _, u, l in info if u == unit and ordinal(l) and ordinal(lesson) and ordinal(l) == ordinal(lesson) - 1]
         if prev: cmd += ["--prev", prev[0]]
         if a.materials: cmd += ["--materials", a.materials]
         r = subprocess.run(cmd, capture_output=True, text=True)
