@@ -2,7 +2,7 @@
 
 To lista typów dostępnych w silniku teraz, nie ograniczenie. Gdy zadanie wymaga innej formy, dodaje się nowy typ do silnika (nie do jednej strony).
 
-Wspólne pola: `id`, `type`, `title`, `page` (numer strony z książki, widoczny tylko u nauczyciela), `instr`, `hint`, `kw: "SŁOWO"`, `extra: true`, `media`, `rule: ["klucz z RULES"]`, `plain: true`, `mode`, `interaction`. Układ: `pics`, `pre` (HTML w ramce; `<img data-img="klucz">` wstawia obrazek z `IMAGES`), `bookMedia`, `side: false`, `layout: "full" | "two"`, `cls: "nonum"`.
+Wspólne pola: `id`, `type`, `title`, `page` (numer strony z książki, widoczny tylko u nauczyciela), `instr`, `hint`, `kw: "SŁOWO"`, `extra: true`, `media`, `pl: "notka po polsku pod poleceniem (tylko uczeń, HTML)"`, `rule: ["klucz z RULES"]`, `plain: true`, `mode`, `interaction`. Układ: `pics`, `pre` (HTML w ramce; `<img data-img="klucz">` wstawia obrazek z `IMAGES`), `bookMedia`, `side: false`, `layout: "full" | "two"`, `cls: "nonum"`.
 
 | type | Do czego | Najważniejsze pola |
 |---|---|---|

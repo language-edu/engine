@@ -206,6 +206,7 @@ function makeCard(ex, num){
   }
   if (ex.instr) sec.append(el("p", { class: "instr" }, ex.instr));
   if (ex.hint) sec.append(el("p", { class: "hint" }, ex.hint));
+  if (ex.pl && !TEACHER_MODE) sec.append(el("p", { class: "pl-note", lang: "pl", html: "<span>PL</span>" + ex.pl }));   /* notka po polsku pod poleceniem (tylko uczeń) */
   if (TEACHER_MODE) teacherBlocks(ex).forEach(b => sec.append(b));
   /* pola dla ćwiczeń z książki: bookMedia (nagranie/film), pics (wycinki z książki), pre (tekst do przeczytania) */
   if (ex.bookMedia) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
@@ -1244,7 +1245,7 @@ const RENDER = {
       const f = guard(el("input", { class: "gap", type: "text", "aria-label": "word " + (i + 1) }));
       f.value = s.v[i] || "";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
-      fields.push([f, [ans]]);
+      fields.push([f, String(ans).split("|").map(x => x.trim())]);   /* „a|b” = dwie poprawne odpowiedzi */
       grid.append(el("div", { class: "pwc" },
         el("div", { class: "pwi noselect" }, el("span", { class: "pwn" }, String(i + 1)), el("img", { src: IMAGES[img], alt: "photo " + (i + 1), draggable: "false" })),
         el("div", { class: "pwp noselect" }, pat), f));
@@ -1930,7 +1931,7 @@ const RENDER = {
       bar.append(mk("Show all", null), ...roles.map(ro => mk("Hide: " + ro, ro)));
       const ul = el("ul", { class: "dlg noselect" });
       src.lines.forEach(([who, txt]) => {
-        const line = el("span", { class: "line" }, txt);
+        const line = el("span", { class: "line", html: free ? txt : null }, free ? null : txt);   /* w trybie free tekst może mieć <b>, <u> (akcenty) */
         const li = el("li", { class: who === hidden ? "hid" : "" }, el("span", { class: "who" }, who + ":"), line);
         line.addEventListener("click", () => { if (who === hidden) li.classList.toggle("hid"); });
         ul.append(li);

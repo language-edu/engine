@@ -810,3 +810,7 @@ select.gapsel{max-width:100%;margin:0 4px}
 .vbank.covered li{cursor:pointer}
 .vbank.covered .en{filter:blur(7px)}
 .vbank.covered li.peek .en{filter:none}
+
+/* notka po polsku pod poleceniem (pole pl) */
+.pl-note{margin:6px 0 10px;padding:6px 10px;border-left:4px solid var(--blue);background:var(--blue-soft);border-radius:0 8px 8px 0;font-size:14px;line-height:1.5}
+.pl-note>span{display:inline-block;font-weight:800;font-size:11px;letter-spacing:.06em;background:var(--blue);color:#fff;border-radius:4px;padding:1px 5px;margin-right:8px;vertical-align:1px}
