@@ -1218,6 +1218,7 @@ const RENDER = {
       fields.push([f, it[1].flatMap(x => String(x).split("|").map(t => t.trim()))]);   /* „a|b” = dwie poprawne odpowiedzi */
       ol.append(el("li", null, it[0], f, it[2]));
     });
+    if (shortList){ const n = ex.items.length, c = n >= 13 ? 3 : 2; ol.style.setProperty("--c", c); ol.style.setProperty("--r", Math.ceil(n / c)); }   /* 13+ pozycji: 3 kolumny po ~5; mniej: 2 kolumny */
     r.body.append(ol);
     r.solvers = () => fields.map(([f, alts]) => () => fill(f, alts));
     addControls(r, () => gradeFields(r, fields), () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
