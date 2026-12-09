@@ -1879,8 +1879,20 @@ const RENDER = {
       /* przykłady z nagrania + ilustracja z podpisem (jak w książce): sentences [HTML], rules [HTML], pic klucz, caption tekst (🔊) */
       if (ex.sentences || ex.pic){
         const left = el("div", { class: "gleft" });
-        if (ex.sentences) left.append(el("div", { class: "gsent" }, ex.sentences.map(l => el("p", { html: l }))));
-        if (ex.rules) left.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l }))));
+        if (ex.sentences){
+          const plain = h => { const d = document.createElement("div"); d.innerHTML = h; return d.textContent.trim(); };
+          const cap = ex.caption ? ex.caption.trim() : "";
+          const gs = el("div", { class: "gsent" }, ex.sentences.map(l => {
+            const txt = plain(l), q = /\?$/.test(txt);
+            /* love / like / don’t like / hate w kolorach z ramki „Remember it!” (pytania bez koloru) */
+            const html = q ? l : l.replace(/(don[’']t like|love|like|hate)/i, m => '<span class="cw ' + (/^don/i.test(m) ? "g3" : /^love/i.test(m) ? "g1" : /^like/i.test(m) ? "g2" : "g4") + '">' + m + '</span>');
+            const p = el("p", { class: cap && txt === cap ? "withpic" : "" }, sayBtn(txt), el("span", { html }));
+            if (cap && txt === cap) p.append(el("span", { class: "picref", title: "as in the picture", "aria-hidden": "true" }, "🖼"));
+            return p;
+          }));
+          if (ex.rules) gs.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l.replace(/-ing/g, '<span class="gtag sm">-ing</span>') }))));
+          left.append(gs);
+        } else if (ex.rules) left.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l }))));
         const fig = ex.pic ? el("figure", { class: "gfig" }, picEl(ex.pic, ex.caption || ""), ex.caption ? el("figcaption", null, el("span", null, ex.caption), sayBtn(ex.caption)) : null) : null;
         box.append(el("div", { class: "grow" + (fig ? "" : " nofig") }, left, fig));
       }

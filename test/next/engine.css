@@ -899,14 +899,21 @@ select.gapsel{max-width:100%;margin:0 4px}
 body:has(.ttools){padding-bottom:64px}
 
 /* Grammar Bank: przykłady + podpisana ilustracja, tabela z książki */
-.grow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.grow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:center}
 .grow.nofig{grid-template-columns:1fr}
 .gsent{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.gsent p{margin:5px 0;font-size:17px}
+.gsent p{margin:6px 0;font-size:17px;display:flex;align-items:center;gap:8px}
+.gsent p .say{flex:0 0 auto}
+.gsent p.withpic{background:#fff6dc;border-radius:8px;padding:2px 6px;margin-left:-6px}
+.gsent .picref{margin-left:auto;font-size:15px}
+.gsent .cw{padding:0 6px;border-radius:6px}
+.gsent .cw.g1{background:#c9ebcf}.gsent .cw.g2{background:#e1f0bd}.gsent .cw.g3{background:#fbe9b8}.gsent .cw.g4{background:#f9c6cc}
 .gsent b{color:var(--blue)}
-.grules{margin:10px 0 0;padding-left:1.2em}
+.grules{margin:10px 0 0;padding:8px 0 2px 12px;list-style:none;border-left:4px solid var(--blue);border-top:0}
+.grules li{margin:2px 0}
+.gtag.sm{font-size:.85em;padding:0 8px;border-radius:6px;display:inline-block;line-height:1.5}
 .gfig{margin:0;text-align:center}
-.gfig .fit{border-radius:12px}
+.gfig .fit{border-radius:12px;max-height:300px;width:100%;object-fit:cover}
 .gfig figcaption{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:700}
 .gtable h4{margin:6px 0 6px;font-size:16px}
 .gtable .tw{overflow-x:auto}
