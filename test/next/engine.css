@@ -933,3 +933,9 @@ body:has(.ttools){padding-bottom:64px}
 .dlgtext.posts > .post{position:relative;padding-right:52px}
 .ptick{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--muted);font-weight:800;font-size:16px;cursor:pointer}
 .ptick[aria-pressed="true"]{background:var(--ok,#1d8a55);border-color:var(--ok,#1d8a55);color:#fff}
+
+.summarytext.numlist{display:grid;gap:10px;max-width:none}
+.summarytext.numlist > div{display:grid;grid-template-columns:2.6em max-content;align-items:center;column-gap:8px;justify-content:start;margin:0}
+.summarytext.numlist .nn{text-align:right;font-weight:800;color:var(--muted)}
+.summarytext.numlist .exw{font-weight:800;color:var(--blue);font-size:1.05em}
+.summarytext.numlist input.gap{width:16ch}

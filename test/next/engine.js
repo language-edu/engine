@@ -1744,8 +1744,11 @@ const RENDER = {
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     if (ex.media) r.body.append(mediaBlock(ex.media));
     if (ex.bank) r.body.append(el("div", { class: "bank noselect" }, ex.bank.map(b => el("span", null, b))));
-    const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + (ex.posts ? " posts" : "") + " noselect" }); const fields = [];
+    const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + (ex.posts ? " posts" : "") + (ex.list ? " numlist" : "") + " noselect" }); const fields = [];
     if (ex.notes != null){ if (ex.notes) box.append(el("img", { src: IMAGES[ex.notes], alt: "", draggable: "false" })); box.append(el("div", { class: "nt" }, ex.title)); }
+    /* list: numerowana lista z równymi polami; example: pierwszy wiersz podany (np. „1. shopping”), luki numerowane od 2 */
+    if (ex.list && ex.example) box.append(el("div", null, el("span", { class: "nn" }, "1."), el("span", { class: "exw" }, ex.example)));
+    const nOff = ex.list && ex.example ? 1 : 0;
     let line = el("div"), lastGap = null; box.append(line);
     ex.text.split(/(\{\d+\}|\n)/).forEach(part => {
       if (part === "\n"){ line = el("div"); lastGap = null; box.append(line); return; }
@@ -1786,7 +1789,7 @@ const RENDER = {
       f.value = s.v[n] || "";
       const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
-      fields.push([f, n]); line.append(el("sup", null, String(n)), f); lastGap = [f, n];
+      fields.push([f, n]); line.append(ex.list ? el("span", { class: "nn" }, (n + nOff) + ".") : el("sup", null, String(n)), f); lastGap = [f, n];
     });
     if (ex.posts && (ex.postRows || ex.postPic)){   /* układ jak w książce: tytuł nad całością, posty w 2 kolumnach (postRows w pierwszej), zdjęcie z boku (postPic) */
       const ttl = box.querySelector(":scope > .ptitle");
