@@ -1788,7 +1788,15 @@ const RENDER = {
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
       fields.push([f, n]); line.append(el("sup", null, String(n)), f); lastGap = [f, n];
     });
-    r.body.append(box);
+    if (ex.posts && (ex.postRows || ex.postPic)){   /* układ jak w książce: tytuł nad całością, posty w 2 kolumnach (postRows w pierwszej), zdjęcie z boku (postPic) */
+      const ttl = box.querySelector(":scope > .ptitle");
+      if (ttl){ ttl.remove(); ttl.classList.add("ptop"); r.body.append(ttl); }
+      const wrap = el("div", { class: "pwrap" + (ex.postPic ? " withpic" : "") });
+      if (ex.postRows){ box.classList.add("colflow"); const ps = box.querySelectorAll(":scope > .post"); if (ps[ex.postRows]) ps[ex.postRows].classList.add("colbreak"); }
+      wrap.append(box);
+      if (ex.postPic) wrap.append(el("figure", { class: "ppic" }, picEl(ex.postPic, "")));
+      r.body.append(wrap);
+    } else r.body.append(box);
     r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
     addControls(r, () => {
       const key = ex.answers || keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
