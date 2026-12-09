@@ -40,11 +40,11 @@ main{max-width:1000px;margin:0 auto;padding:0 14px 40px}
 
 /* exercise card */
 .ex{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:20px 18px 18px;margin:0 0 22px;position:relative}
-.ex.extra{border-style:dashed;border-color:#9BB3CC}
+.ex.extra{border-style:dashed;border-color:var(--purple,#7b2d8e);background:var(--purple-bg,#f6edf9)}
 .ex-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 .door{flex:0 0 auto;width:44px;height:54px;border-radius:22px 22px 4px 4px;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 24px "Baloo 2",sans-serif;position:relative}
 .door::after{content:"";position:absolute;right:6px;top:36px;width:5px;height:5px;border-radius:50%;background:var(--key)}
-.ex.extra .door{background:var(--roof)}
+.ex.extra .door{background:var(--purple,#7b2d8e)}
 .ex-head h2{font-size:24px}
 .tag{display:inline-block;font:700 13px "Nunito",sans-serif;background:var(--roof);color:#fff;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle}
 .instr{margin:4px 0 14px;font-weight:600}
@@ -887,3 +887,32 @@ select.gapsel{max-width:100%;margin:0 4px}
 .ttools{transition:transform .2s}
 @media (max-width:600px){.ttools.away{transform:translateY(160%)}}
 body:has(.ttools){padding-bottom:64px}
+
+/* Grammar Bank: przykłady + podpisana ilustracja, tabela z książki */
+.grow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.grow.nofig{grid-template-columns:1fr}
+.gsent{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.gsent p{margin:5px 0;font-size:17px}
+.gsent b{color:var(--blue)}
+.grules{margin:10px 0 0;padding-left:1.2em}
+.gfig{margin:0;text-align:center}
+.gfig .fit{border-radius:12px}
+.gfig figcaption{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:700}
+.gtable h4{margin:6px 0 6px;font-size:16px}
+.gtable .tw{overflow-x:auto}
+.gtable table{border-collapse:collapse;width:100%;background:#fff}
+.gtable th{color:var(--blue);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.gtable td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.5}
+.gtable td b{color:var(--blue)}
+@media (max-width:760px){.grow{grid-template-columns:1fr}}
+/* nagranie na całą szerokość */
+.ex > .media:has(iframe.audio),.ex > .vids .media:has(iframe.audio){max-width:none}
+.ex > .media iframe.audio{max-width:none}
+.gbank{max-width:none}
+
+:root{--purple:#7b2d8e;--purple-bg:#f6edf9}
+.ex.extra .tag{background:var(--purple)}
+/* ✓ „zgadzam się” przy poście */
+.dlgtext.posts > .post{position:relative;padding-right:52px}
+.ptick{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--muted);font-weight:800;font-size:16px;cursor:pointer}
+.ptick[aria-pressed="true"]{background:var(--ok,#1d8a55);border-color:var(--ok,#1d8a55);color:#fff}

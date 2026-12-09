@@ -186,7 +186,7 @@ function makeCard(ex, num){
   const sec = el("section", { class: "ex" + (ex.extra ? " extra" : ""), id: "ex-" + ex.id });
   const h = el("div", { class: "ex-head" },
     num !== "" ? el("div", { class: "door", "aria-hidden": "true" }, String(num)) : null,
-    el("h2", null, ex.title, ex.extra ? el("span", { class: "tag" }, "Extra") : null, ex.teacher ? el("span", { class: "tag teacher" }, "Checked by teacher") : null, ex.page && TEACHER_MODE ? pageRefs(ex.page) : null));
+    el("h2", null, ex.title, ex.extra ? el("span", { class: "tag" }, typeof ex.extra === "string" ? ex.extra : "Extra" + (/^WB\b/.test(ex.page || "") ? " · Workbook" : "")) : null, ex.teacher ? el("span", { class: "tag teacher" }, "Checked by teacher") : null, ex.page && TEACHER_MODE ? pageRefs(ex.page) : null));
   sec.append(h);
   if (TEACHER_MODE){
     const bd = [];
@@ -236,7 +236,7 @@ function makeCard(ex, num){
     if (TEACHER_MODE && sec.childNodes.length > 1){
       const ml = el("div", { class: "mleft" }), mr = el("div", { class: "mright" });
       const vids = [];
-      [...sec.childNodes].slice(1).forEach(n => { const md = n.classList && n.classList.contains("media"); if (md && !n.querySelector("iframe.audio, audio")) vids.push(n); else if (n.classList && n.classList.contains("bkpre")) vids.push(n); else (md ? mr : ml).append(n); });   /* tekst z książki (pre) też na całą szerokość */
+      [...sec.childNodes].slice(1).forEach(n => { const md = n.classList && n.classList.contains("media"); if (md && (ex.mediaSide !== true || !n.querySelector("iframe.audio, audio"))) vids.push(n); else if (n.classList && n.classList.contains("bkpre")) vids.push(n); else (md ? mr : ml).append(n); });   /* tekst z książki (pre) też na całą szerokość */
       sec.append(el("div", { class: "metarow" }, ml, mr), ...vids); sec._mr = mr;   /* filmy zostają na całą szerokość */
     }
     if (pics && ex.side !== false) sec.append(el("div", { class: "bkrow" }, pics, body)); else sec.append(body);
@@ -1763,7 +1763,13 @@ const RENDER = {
         }
         if (ex.speakers && !line.childNodes.length){
           const sp = part.match(/^([A-Z][a-z]+):\s?(.*)$/s);
-          if (sp){ line.className = ex.posts ? "post" : ""; line.append(el("span", { class: "who" }, ex.posts ? sp[1] : sp[1] + ":"), ex.posts ? " " : "", sp[2]); return; }
+          if (sp){ line.className = ex.posts ? "post" : ""; line.append(el("span", { class: "who" }, ex.posts ? sp[1] : sp[1] + ":"), ex.posts ? " " : "", sp[2]);
+            if (ex.posts && ex.tick){   /* tick: ✓ przy każdym poście („zaznacz osoby, z którymi się zgadzasz”), wybór zapamiętany */
+              const who = sp[1], tk = s.tick = s.tick || {}, tb = el("button", { type: "button", class: "ptick", "aria-label": "I agree with " + who, "aria-pressed": tk[who] ? "true" : "false" }, "✓");
+              tb.addEventListener("click", () => { tk[who] = !tk[who]; tb.setAttribute("aria-pressed", tk[who] ? "true" : "false"); save(); });
+              line.prepend(tb);
+            }
+            return; }
           if (ex.posts) line.className = "ptitle";
         }
         if (!ex.lines){ line.append(part); return; }
@@ -1860,8 +1866,25 @@ const RENDER = {
      examples [HTML], tiles [{ icon, title, lines:[HTML], foot, c:"t1|t2|t3" }], rhyme (HTML), cols (kafelków w rzędzie) */
   grammarcard(r){
     const ex = r.ex;
-    if (ex.formula || ex.tiles){
-      const box = el("div", { class: "gbank" }), main = el("div", { class: "gmain" });
+    if (ex.formula || ex.tiles || ex.sentences || ex.pic || ex.table){
+      const box = el("div", { class: "gbank" });
+      /* przykłady z nagrania + ilustracja z podpisem (jak w książce): sentences [HTML], rules [HTML], pic klucz, caption tekst (🔊) */
+      if (ex.sentences || ex.pic){
+        const left = el("div", { class: "gleft" });
+        if (ex.sentences) left.append(el("div", { class: "gsent" }, ex.sentences.map(l => el("p", { html: l }))));
+        if (ex.rules) left.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l }))));
+        const fig = ex.pic ? el("figure", { class: "gfig" }, picEl(ex.pic, ex.caption || ""), ex.caption ? el("figcaption", null, el("span", null, ex.caption), sayBtn(ex.caption)) : null) : null;
+        box.append(el("div", { class: "grow" + (fig ? "" : " nofig") }, left, fig));
+      }
+      /* tabela z książki: table { title, head: [..], rows: [[HTML, HTML, ..]] } */
+      if (ex.table){
+        const tb = ex.table;
+        box.append(el("div", { class: "gtable" }, tb.title ? el("h4", null, tb.title) : null,
+          el("div", { class: "tw" }, el("table", null, tb.head ? el("tr", null, tb.head.map(h => el("th", null, h))) : null,
+            tb.rows.map(row => el("tr", null, row.map(c => el("td", { html: c }))))))));
+      }
+      if (!(ex.formula || ex.tiles || ex.rhyme)){ r.body.append(box); return; }
+      const main = el("div", { class: "gmain" });
       if (ex.heading) main.append(el("h4", null, ex.heading));
       if (ex.formula){
         const row = el("div", { class: "gformula" });
@@ -2833,6 +2856,7 @@ let navEl = null;
 function updateNav(){
   if (!navEl) return;
   navEl.querySelectorAll("a[data-id]").forEach(a => a.classList.toggle("done", !!S.kw[a.dataset.id]));
+  navEl.querySelectorAll("a[data-ids]").forEach(a => { const ids = a.dataset.ids.split(",").filter(Boolean); a.classList.toggle("done", ids.length > 0 && ids.every(i => S.kw[i])); });
 }
 let sumBox;
 function renderSummary(){
@@ -2905,9 +2929,13 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
     B.append(teacherTools());
   }
   let num = 0, curG = null;
+  /* uczeń: przy długiej lekcji pasek nawigacji pokazuje rozdziały (nagłówki grup), nie każde ćwiczenie; opcja PAGE.nav = "exercises" / "chapters" wymusza tryb */
+  const CHAP = !TEACHER_MODE && PAGE.nav !== "exercises" && (PAGE.nav === "chapters" || (EXERCISES.filter(e => e.group).length >= 3 && EXERCISES.filter(e => !e.group).length >= 12));
+  const chapters = []; let curC = null;
   EXERCISES.forEach(ex => {
     if (ex.group){
       const g = el("h2", { class: "group" + (ex.coll ? " gcoll" : "") }, ex.group); if (ex.desc) g.dataset.desc = ex.desc; main.append(g);
+      if (CHAP){ g.id = "grp-" + chapters.length; curC = { id: g.id, title: ex.nav || ex.group, ids: [] }; chapters.push(curC); }
       if (ex.coll){
         curG = { h: g, secs: [], open: !!ex.open }; const G = curG; if (ex.open) g.classList.add("open");
         g.setAttribute("role", "button"); g.tabIndex = 0;
@@ -2923,10 +2951,13 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
     r = makeCard(ex, label);
     main.append(r.sec);
     if (curG){ curG.secs.push(r.sec); if (!curG.open) r.sec.classList.add("ghide"); r.sec._g = curG; }
+    if (CHAP && !curC && ex.type !== "note"){ curC = { id: "ex-" + ex.id, title: ex.title, ids: [] }; chapters.push(curC); }
+    if (CHAP){ if (ex.type === "note") r.sec.querySelector(".ex-head").remove(); else if (ex.kw && curC) curC.ids.push(ex.id); return; }
     if (ex.type === "video") return;
     if (ex.type === "note"){ r.sec.querySelector(".ex-head").remove(); navEl.append(el("a", { href: "#ex-" + ex.id }, ex.title || "Info")); return; }
     navEl.append(el("a", { href: "#ex-" + ex.id, "data-id": ex.id }, ex.type === "reading" ? "Text: " + ex.title : label ? label + ". " + ex.title : ex.title));
   });
+  chapters.forEach(c => { if (c.title) navEl.append(el("a", { href: "#" + c.id, "data-ids": c.ids.join(",") }, c.title)); });
   const setNavH = () => { const tb = document.querySelector(".topbar"); if (tb) document.documentElement.style.setProperty("--navh", tb.offsetHeight + "px"); };
   setNavH(); addEventListener("resize", setNavH);
   /* narzędzia nauczyciela (All / Tools / Hide…) na telefonie chowają się przy przewijaniu w dół i wracają przy przewijaniu w górę, żeby nie zasłaniały przycisków ćwiczeń */
