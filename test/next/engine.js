@@ -213,6 +213,7 @@ function makeCard(ex, num){
   const pics = ex.pics ? el("div", { class: "bkpics noselect" }, ex.pics.map(k => el("img", { src: IMAGES[k] || k, alt: "", draggable: "false" }))) : null;
   if (pics && ex.side === false) sec.append(pics);
   if (ex.pre){ const pre = el("div", { class: "bkpre", html: ex.pre }); pre.querySelectorAll("img[data-img]").forEach(i => { i.src = IMAGES[i.dataset.img] || ""; }); sec.append(pre); }   /* <img data-img="klucz"> = obrazek z IMAGES */
+  if (ex.profiles) sec.append(profileGrid(ex.profiles));   /* profiles: { cols, items: [{ img, name, rows: [[ikona, tekst]] }] } */
   const body = el("div", { class: "body" });
   /* obrazek z książki obok zadania (side: false = nad zadaniem) */
   const hasAudio = [ex.media].concat(ex.bookMedia || []).some(k => k && ((CONFIG.media || {})[k] || {}).type === "audio");
@@ -870,6 +871,16 @@ function speak(t){
     speechSynthesis.speak(u);
   } catch (e) {}
 }
+/* wspólne klocki układu: zdjęcie (naturalne proporcje, pełna szerokość; round = celowe koło 1:1) i tekst z podświetlonym fragmentem (*oo*) */
+function picEl(src, alt, round){ return el("img", { class: "fit" + (round ? " circle" : ""), src: IMAGES[src] || src, alt: alt || "", draggable: "false" }); }
+const plainHl = s => String(s).replace(/\*/g, "");
+function hlNode(s){ const f = document.createDocumentFragment(); String(s).split("*").forEach((p, i) => { if (p) f.append(i % 2 ? el("span", { class: "hl" }, p) : document.createTextNode(p)); }); return f; }
+function profileGrid(p){
+  const g = el("div", { class: "prof noselect", style: "--cols:" + (p.cols || 3) });
+  p.items.forEach(c => g.append(el("div", { class: "pcard" }, c.img ? picEl(c.img, c.name) : null, el("b", { class: "pname" }, c.name),
+    el("ul", { class: "prows" }, (c.rows || []).map(([ic, t]) => el("li", null, el("span", { class: "pfi" }, ic), el("span", { class: "pft" }, t)))))));
+  return g;
+}
 function sayBtn(text){
   const b = el("button", { class: "say", type: "button", "aria-label": "Listen: " + text, title: "Listen (British English)" }, "🔊");
   b.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); speak(text); });
@@ -1238,21 +1249,46 @@ const RENDER = {
     r.body.append(el("div", { html: ex.html || "" }));
   },
 
+  /* photowords: items [[obrazek, wzór, odpowiedź(a|b), dopisek?]]; wzór (np. "r _ _ ning") jest placeholderem pola,
+     numer po lewej, dopisek (np. "TV") po prawej od pola; cols = liczba kolumn jak w książce; round = zdjęcia jako pełne koła 1:1 */
   photowords(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
-    const grid = el("div", { class: "pw" }); const fields = [];
-    ex.items.forEach(([img, pat, ans], i) => {
-      const f = guard(el("input", { class: "gap", type: "text", "aria-label": "word " + (i + 1) }));
+    const grid = el("div", { class: "pw", style: "--cols:" + (ex.cols || 3) }); const fields = [];
+    ex.items.forEach(([img, pat, ans, after], i) => {
+      const f = guard(el("input", { class: "gap", type: "text", placeholder: pat, "aria-label": "word " + (i + 1) }));
       f.value = s.v[i] || "";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, String(ans).split("|").map(x => x.trim())]);   /* „a|b” = dwie poprawne odpowiedzi */
-      grid.append(el("div", { class: "pwc" },
-        el("div", { class: "pwi noselect" }, el("span", { class: "pwn" }, String(i + 1)), el("img", { src: IMAGES[img], alt: "photo " + (i + 1), draggable: "false" })),
-        el("div", { class: "pwp noselect" }, pat), f));
+      grid.append(el("div", { class: "pwc" }, el("div", { class: "pwi noselect" }, picEl(img, "photo " + (i + 1), ex.round)),
+        el("div", { class: "pwrow" }, el("span", { class: "pwn" }, String(i + 1)), f, after ? el("span", { class: "pwa" }, after) : null)));
     });
     r.body.append(grid);
     r.solvers = () => fields.map(([f, alts]) => () => fill(f, alts));
     addControls(r, () => gradeFields(r, fields), () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
+  },
+
+  /* --- scale: ranking na skali (np. „Number the verbs 1–4”): marks ["😍","🙂","🙁","😡"], ends ["very positive","very negative"],
+     items ["don’t like", …], key [indeks poprawnego numeru dla każdego słowa], cols (domyślnie liczba słów) --- */
+  scale(r){
+    const ex = r.ex, s = st(ex.id); s.v = s.v || {}; const n = ex.marks.length;
+    const marks = el("div", { class: "smarks", style: "--n:" + n }, ex.marks.map((m, i) => el("div", { class: "sm" }, el("b", null, String(i + 1)), el("span", { class: "se" }, m),
+      ex.ends && (i === 0 || i === n - 1) ? el("small", null, ex.ends[i === 0 ? 0 : 1]) : null)));
+    r.body.append(el("div", { class: "scalebar noselect", style: "--n:" + n }, el("div", { class: "sbar" }), marks));
+    const grid = el("div", { class: "stiles noselect", style: "--cols:" + (ex.cols || ex.items.length) }); const tiles = [];
+    ex.items.forEach((w, i) => {
+      const btns = [...Array(n).keys()].map(k => { const b = el("button", { type: "button", "aria-pressed": "false" }, String(k + 1));
+        b.addEventListener("click", () => { s.v[i] = k; save(); tile.classList.remove("st-ok", "st-bad"); paint(); }); return b; });
+      const paint = () => btns.forEach((b, k) => b.setAttribute("aria-pressed", s.v[i] === k));
+      const tile = el("div", { class: "stile" }, el("b", null, w), el("div", { class: "snums" }, btns));
+      paint(); tiles.push([tile, paint]); grid.append(tile);
+    });
+    r.body.append(grid);
+    r.solvers = () => tiles.map(([t, p], i) => () => { s.v[i] = ex.key[i]; save(); p(); t.classList.add("st-ok"); });
+    addControls(r, () => {
+      let ok = 0;
+      tiles.forEach(([t], i) => { const gd = s.v[i] === ex.key[i]; if (gd) ok++; t.classList.remove("st-ok", "st-bad"); t.classList.add(gd ? "st-ok" : "st-bad"); });
+      report(r, ok, tiles.length, new Set(), ok < tiles.length);
+    }, () => { s.v = {}; save(); tiles.forEach(([t, p]) => { t.classList.remove("st-ok", "st-bad"); p(); }); });
   },
 
   pick(r){
@@ -1700,20 +1736,27 @@ const RENDER = {
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     if (ex.media) r.body.append(mediaBlock(ex.media));
     if (ex.bank) r.body.append(el("div", { class: "bank noselect" }, ex.bank.map(b => el("span", null, b))));
-    const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + " noselect" }); const fields = [];
+    const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + (ex.posts ? " posts" : "") + " noselect" }); const fields = [];
     if (ex.notes != null){ if (ex.notes) box.append(el("img", { src: IMAGES[ex.notes], alt: "", draggable: "false" })); box.append(el("div", { class: "nt" }, ex.title)); }
-    let line = el("div"); box.append(line);
+    let line = el("div"), lastGap = null; box.append(line);
     ex.text.split(/(\{\d+\}|\n)/).forEach(part => {
-      if (part === "\n"){ line = el("div"); box.append(line); return; }
+      if (part === "\n"){ line = el("div"); lastGap = null; box.append(line); return; }
       const m = part.match(/^\{(\d+)\}$/);
       if (!m){
         if (!line.childNodes.length){   /* "---" = pozioma kreska, "# Tytuł" = nagłówek części (textgaps) */
           if (part === "---"){ line.className = "tgdiv"; return; }
           if (/^# /.test(part)){ line.className = "tgh"; line.append(part.slice(2)); return; }
         }
+        if (ex.posts && lastGap){   /* „(e…)” po luce: wzór wchodzi do pola jako placeholder (litery + podkreślniki), nawias znika */
+          const hm = part.match(/^\s*\(([a-z]+)…\)/);
+          if (hm){ const kk = ex.answers || keyFromConfig(ex.keyFrom) || [], a0 = String(kk[lastGap[1] - 1] || "").split("|")[0].trim();
+            const ph = hm[1] + (a0.length > hm[1].length ? " " + Array(a0.length - hm[1].length).fill("_").join(" ") : ""); lastGap[0].placeholder = ph; lastGap[0].style.width = "min(" + (ph.length + 2) + "ch, calc(100% - 2ch))"; part = part.slice(hm[0].length); }
+          lastGap = null; if (!part) return;
+        }
         if (ex.speakers && !line.childNodes.length){
           const sp = part.match(/^([A-Z][a-z]+):\s?(.*)$/s);
-          if (sp){ line.append(el("span", { class: "who" }, sp[1] + ":"), sp[2]); return; }
+          if (sp){ line.className = ex.posts ? "post" : ""; line.append(el("span", { class: "who" }, ex.posts ? sp[1] : sp[1] + ":"), ex.posts ? " " : "", sp[2]); return; }
+          if (ex.posts) line.className = "ptitle";
         }
         if (!ex.lines){ line.append(part); return; }
         part.split(/(\([a-z]+\)|^[XY]:)/).forEach(p => {
@@ -1729,7 +1772,7 @@ const RENDER = {
       f.value = s.v[n] || "";
       const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
-      fields.push([f, n]); line.append(el("sup", null, String(n)), f);
+      fields.push([f, n]); line.append(el("sup", null, String(n)), f); lastGap = [f, n];
     });
     r.body.append(box);
     r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
@@ -1804,8 +1847,32 @@ const RENDER = {
   },
 
   /* --- 🧠 karta gramatyczna (bez sprawdzania): cards: [{ title, lines: ["HTML", …] }], note --- */
+  /* grammarcard: wersja prosta (cards + note) albo pełna karta „Remember it!”:
+     heading, formula [[["😍 love","g1"],["🙂 like","g2"],…], {box:"verb"}, {tag:"-ing"}] (grupy chipów i klocki łączone „+”),
+     examples [HTML], tiles [{ icon, title, lines:[HTML], foot, c:"t1|t2|t3" }], rhyme (HTML), cols (kafelków w rzędzie) */
   grammarcard(r){
-    const ex = r.ex, box = el("div", { class: "gcards" });
+    const ex = r.ex;
+    if (ex.formula || ex.tiles){
+      const box = el("div", { class: "gbank" }), main = el("div", { class: "gmain" });
+      if (ex.heading) main.append(el("h4", null, ex.heading));
+      if (ex.formula){
+        const row = el("div", { class: "gformula" });
+        ex.formula.forEach((p, i) => {
+          if (i) row.append(el("span", { class: "gplus" }, "+"));
+          if (Array.isArray(p)) row.append(el("div", { class: "gchips" }, p.map(([t, c]) => el("span", { class: "chip " + (c || "") }, t))));
+          else row.append(el("span", { class: p.box ? "gbox" : "gtag" }, p.box || p.tag));
+        });
+        main.append(row);
+      }
+      if (ex.examples) main.append(el("div", { class: "gex" }, ex.examples.map(l => el("div", { html: l }))));
+      box.append(main);
+      if (ex.tiles) box.append(el("div", { class: "gtiles", style: "--cols:" + (ex.cols || ex.tiles.length) }, ex.tiles.map(t => el("div", { class: "gtile " + (t.c || "") },
+        el("div", { class: "gth" }, t.icon ? el("span", { class: "gi" }, t.icon) : null, t.title), el("div", { class: "gtl" }, t.lines.map(l => el("div", { html: l }))), t.foot ? el("small", null, t.foot) : null))));
+      if (ex.rhyme) box.append(el("div", { class: "grhyme" }, el("span", { class: "gi" }, "🎵"), el("div", { html: ex.rhyme })));
+      r.body.append(box);
+      return;
+    }
+    const box = el("div", { class: "gcards" });
     (ex.cards || []).forEach(c => box.append(el("div", { class: "gcard" }, c.title ? el("h4", null, c.title) : null,
       el("ul", null, (c.lines || []).map(l => el("li", { html: l }))))));
     r.body.append(box);
@@ -1813,12 +1880,13 @@ const RENDER = {
   },
 
   /* --- 🔊 dźwięki (Sound Bank): groups: [{ sym: "ʊ", key: "bull", img, words: ["book", …] }] – klik = odsłuchanie --- */
+  /* sounds: groups [{ sym, key, img, words }]; litery dźwięku w słowach i w key zaznaczasz gwiazdkami: "b*oo*k" (różowe podświetlenie); 🔊 przy słowach */
   sounds(r){
     const ex = r.ex, box = el("div", { class: "sgroups" });
     (ex.groups || []).forEach(g => {
-      const head = el("div", { class: "shead" }, g.img ? el("img", { src: IMAGES[g.img] || g.img, alt: "", draggable: "false" }) : null,
-        el("span", { class: "sym" }, g.sym), sayBtn(g.key), el("b", null, g.key));
-      const ws = el("div", { class: "swords" }, (g.words || []).map(w => el("span", { class: "sw" }, sayBtn(w), w)));
+      const head = el("div", { class: "shead" }, g.img ? picEl(g.img, "", true) : null,
+        el("div", { class: "skey" }, el("div", { class: "sk" }, sayBtn(plainHl(g.key)), el("b", null, hlNode(g.key))), el("span", { class: "sym" }, g.sym)));
+      const ws = el("div", { class: "swords" }, (g.words || []).map(w => el("span", { class: "sw" }, sayBtn(plainHl(w)), el("span", null, hlNode(w)))));
       box.append(el("div", { class: "sgroup" }, head, ws));
     });
     r.body.append(box);
@@ -1826,11 +1894,11 @@ const RENDER = {
 
   /* --- 📇 Vocabulary Bank: items: [{ en, ipa, pl, img }], speak (domyślnie tak) --- */
   vocabbank(r){
-    const ex = r.ex, ul = el("ul", { class: "vbank noselect" });
+    const ex = r.ex, ul = el("ul", { class: "vbank noselect", style: "--cols:" + (ex.cols || 3) });
     ex.items.forEach(it => {
-      const li = el("li", null, it.img ? el("img", { src: IMAGES[it.img] || it.img, alt: "", draggable: "false" }) : null,
-        ex.speak === false ? null : sayBtn(it.en), el("span", { class: "en" }, it.en),
-        it.ipa ? el("span", { class: "ipa" }, "/" + it.ipa + "/") : null, el("span", { class: "pl" }, it.pl || ""));
+      const li = el("li", null, it.img ? picEl(it.img, it.en) : null,
+        el("div", { class: "vtx" }, el("div", { class: "vw" }, ex.speak === false ? null : sayBtn(it.en), el("span", { class: "en" }, it.en)),
+          it.ipa ? el("div", { class: "ipa" }, "/" + it.ipa + "/") : null, el("div", { class: "pl" }, it.pl || "")));
       li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
       ul.append(li);
     });
