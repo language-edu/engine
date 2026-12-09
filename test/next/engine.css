@@ -789,3 +789,24 @@ select.gapsel{max-width:100%;margin:0 4px}
 
 .tgdiv{border-top:2px dashed var(--line);margin:12px 0 8px;height:0;line-height:0}
 .tgh{font-weight:800;color:var(--blue);letter-spacing:.02em;margin-top:2px}
+
+/* grammarcard, sounds, vocabbank */
+.gcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.gcard{border:2px solid var(--blue);background:var(--blue-soft);border-radius:12px;padding:10px 16px}
+.gcard h4{margin:0 0 6px}
+.gcard ul{margin:0;padding-left:18px;line-height:1.7}
+.sgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sgroup{border:2px solid var(--line);border-radius:12px;padding:10px 14px}
+.shead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.shead img{height:48px;width:auto;border-radius:8px}
+.shead .sym{font-size:28px;font-weight:800;color:var(--blue)}
+.swords{display:flex;flex-wrap:wrap;gap:6px 14px}
+.vbank{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.vbank li{border:2px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.vbank img{height:44px;width:auto;border-radius:6px}
+.vbank .en{font-weight:800;transition:filter .2s}
+.vbank .ipa{color:var(--muted);font-size:14px}
+.vbank .pl{color:var(--muted);font-size:15px;flex-basis:100%}
+.vbank.covered li{cursor:pointer}
+.vbank.covered .en{filter:blur(7px)}
+.vbank.covered li.peek .en{filter:none}

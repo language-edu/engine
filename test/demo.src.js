@@ -44,6 +44,10 @@ EXERCISES: [
     text: "Ann: How many chairs {1} there?\nBen: Four. {2} there a TV?\nAnn: No, there {3}." },
   { id: "order", type: "order", mode: "class", interaction: "pairs", title: "Order the dialogue", kw: "BOX",
     lines: [["Ann", "Hi! Is there a park near your house?"], ["Ben", "Yes, there is."], ["Ann", "Great!"]] },
+  { id: "gc", type: "grammarcard", title: "Remember it!", cards: [{ title: "There is / are", lines: ["<b>There is</b> a sofa.", "<b>There are</b> two chairs."] }], note: "Use <i>a/an</i> with singular nouns." },
+  { id: "snd", type: "sounds", title: "Sounds", groups: [{ sym: "ʊ", key: "book", words: ["good", "look"] }, { sym: "uː", key: "boot", words: ["food", "moon"] }] },
+  { id: "vb", type: "vocabbank", title: "Furniture bank", items: [{ en: "sofa", ipa: "ˈsəʊfə", pl: "sofa" }, { en: "wardrobe", ipa: "ˈwɔːdrəʊb", pl: "szafa" }] },
+  { id: "rp", type: "roleplay", free: true, title: "Role play", lines: [["Ann", "Is there a park near here?"], ["Ben", "Yes, there is."]] },
   { id: "write", type: "writing", teacher: true, title: "My room", minWords: 15, start: "In my room there is ",
     instr: "Describe your room (15 words)." }
 ]

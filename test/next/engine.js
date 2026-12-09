@@ -1802,6 +1802,46 @@ const RENDER = {
     r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, btn), ul);
   },
 
+  /* --- 🧠 karta gramatyczna (bez sprawdzania): cards: [{ title, lines: ["HTML", …] }], note --- */
+  grammarcard(r){
+    const ex = r.ex, box = el("div", { class: "gcards" });
+    (ex.cards || []).forEach(c => box.append(el("div", { class: "gcard" }, c.title ? el("h4", null, c.title) : null,
+      el("ul", null, (c.lines || []).map(l => el("li", { html: l }))))));
+    r.body.append(box);
+    if (ex.note) r.body.append(el("p", { class: "hint", html: ex.note }));
+  },
+
+  /* --- 🔊 dźwięki (Sound Bank): groups: [{ sym: "ʊ", key: "bull", img, words: ["book", …] }] – klik = odsłuchanie --- */
+  sounds(r){
+    const ex = r.ex, box = el("div", { class: "sgroups" });
+    (ex.groups || []).forEach(g => {
+      const head = el("div", { class: "shead" }, g.img ? el("img", { src: IMAGES[g.img] || g.img, alt: "", draggable: "false" }) : null,
+        el("span", { class: "sym" }, g.sym), sayBtn(g.key), el("b", null, g.key));
+      const ws = el("div", { class: "swords" }, (g.words || []).map(w => el("span", { class: "sw" }, sayBtn(w), w)));
+      box.append(el("div", { class: "sgroup" }, head, ws));
+    });
+    r.body.append(box);
+  },
+
+  /* --- 📇 Vocabulary Bank: items: [{ en, ipa, pl, img }], speak (domyślnie tak) --- */
+  vocabbank(r){
+    const ex = r.ex, ul = el("ul", { class: "vbank noselect" });
+    ex.items.forEach(it => {
+      const li = el("li", null, it.img ? el("img", { src: IMAGES[it.img] || it.img, alt: "", draggable: "false" }) : null,
+        ex.speak === false ? null : sayBtn(it.en), el("span", { class: "en" }, it.en),
+        it.ipa ? el("span", { class: "ipa" }, "/" + it.ipa + "/") : null, el("span", { class: "pl" }, it.pl || ""));
+      li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
+      ul.append(li);
+    });
+    const btn = el("button", { class: "btn", type: "button" }, "Cover English");
+    btn.addEventListener("click", () => {
+      const c = ul.classList.toggle("covered");
+      ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
+      btn.textContent = c ? "Show English" : "Cover English";
+    });
+    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, btn), ul);
+  },
+
   build(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     const ol = el("ol", { class: "items build" }); const fields = [];
@@ -1873,13 +1913,14 @@ const RENDER = {
   },
 
   roleplay(r){
-    const ex = r.ex; const src = EXERCISES.find(e => e.id === ex.from);
+    const ex = r.ex; const free = !!(ex.free || ex.lines);   /* free / własne lines: bez zamka i bez ćwiczenia order */
+    const src = ex.lines ? ex : EXERCISES.find(e => e.id === ex.from);
     const holder = el("div"); r.body.append(holder);
     const roles = [...new Set(src.lines.map(l => l[0]))];
     let hidden = null;
     function draw(){
       holder.innerHTML = "";
-      if (!S.kw[src.id]){
+      if (!free && !S.kw[src.id]){
         holder.append(el("div", { class: "lock" }, "🔒 First put the dialogue in order in exercise " + REG[src.id].num + "."));
         return;
       }
