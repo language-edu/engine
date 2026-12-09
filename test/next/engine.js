@@ -2275,6 +2275,7 @@ const RENDER = {
     });
     const secs = [...new Set(lis.map(l => l.dataset.sec).filter(Boolean))];
     let only = "", asked = new Set(), cur = -1;
+    const stage = el("div", { class: "tstage", "aria-live": "polite" }, "🎲 Press “Next question”");
     const nextQ = () => {
       const ok = i => !only || lis[i].dataset.sec === only;
       let pool = [...lis.keys()].filter(i => ok(i) && !asked.has(i));
@@ -2282,6 +2283,8 @@ const RENDER = {
       if (!pool.length) return;
       cur = pool[Math.floor(Math.random() * pool.length)]; asked.add(cur);
       lis.forEach(l => l.classList.remove("cur")); lis[cur].classList.add("cur", "asked");
+      stage.innerHTML = ""; stage.classList.add("on"); stage.append(el("span", { class: "tsn" }, "Question " + asked.size + " / " + [...lis.keys()].filter(ok).length), el("div", { class: "tsq", html: lis[cur].querySelector(".tq").innerHTML }));
+      const ans = lis[cur].querySelector(".ttbody"); if (ans) stage.append(el("details", { class: "tt sub tans noselect" }, el("summary", null, "example answer"), el("div", { class: "ttbody", html: ans.innerHTML })));
     };
     const ctr = el("div", { class: "controls" });
     if (secs.length > 1){
@@ -2291,9 +2294,11 @@ const RENDER = {
     }
     const bN = el("button", { class: "btn", type: "button" }, "🎲 Next question"); bN.addEventListener("click", nextQ);
     const bR = el("button", { class: "btn ghost", type: "button" }, "↺ Reset");
-    bR.addEventListener("click", () => { asked.clear(); cur = -1; lis.forEach(l => l.classList.remove("asked", "cur")); });
+    bR.addEventListener("click", () => { asked.clear(); cur = -1; lis.forEach(l => l.classList.remove("asked", "cur")); stage.classList.remove("on"); stage.textContent = "🎲 Press “Next question”"; });
     ctr.append(bN, bR);
-    r.body.append(ol, ctr, el("p", { class: "hint fckeys" }, "Key: → next question (random, not in order)"));
+    const all = el("details", { class: "tt sub tall" }, el("summary", null, "All questions (" + lis.length + ")"), ol);
+    if (lis.length <= 4) all.open = true;
+    r.body.append(el("div", { class: "tdeck" }, stage, ctr), all, el("p", { class: "hint fckeys" }, "Key: → next question (random, not in order)"));
     KEY_BOXES.push({ box: r.sec, key: k => { if (k === "ArrowRight"){ nextQ(); return true; } return false; } });
   },
 
