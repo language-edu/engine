@@ -1207,10 +1207,13 @@ const RENDER = {
     if (ex.example) r.body.append(el("div", { class: "bubbles noselect" }, el("div", { class: "bub" }, ex.example[0]), el("div", { class: "bub r" }, ex.example[1])));
     /* krótkie pozycje (np. „meet →”) w 8+ wierszach: dwie kolumny, numer i słowo w stałych kolumnach, pola równo */
     const shortList = ex.items.length >= 8 && !ex.cls && ex.items.every(it => (String(it[0]).replace(/<[^>]*>/g, "").length + String(it[2] || "").length) <= 20);
-    const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") + (shortList ? " short" : "") }); const fields = [];
+    /* pole na końcu polecenia („She / like / COOK (+) →”): polecenia w jednej kolumnie, pola równe i w jednej linii; luka w środku zdania: wszystkie pola tej samej szerokości */
+    const endGap = !shortList && !ex.cls && ex.items.every(it => !it[2]);
+    const sameW = Math.max(...ex.items.map(it => fitCh(it[1]) || 11));
+    const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") + (shortList ? " short" : "") + (endGap ? " aligned" : "") }); const fields = [];
     ex.items.forEach((it, i) => {
       const f = guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + (i + 1) }));
-      f.value = s.v[i] || ""; f.style.width = "min(" + (fitCh(it[1]) || 11) + "ch, 100%)";
+      f.value = s.v[i] || ""; f.style.width = "min(" + (ex.cls ? (fitCh(it[1]) || 11) : sameW) + "ch, 100%)";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, it[1].flatMap(x => String(x).split("|").map(t => t.trim()))]);   /* „a|b” = dwie poprawne odpowiedzi */
       ol.append(el("li", null, it[0], f, it[2]));
