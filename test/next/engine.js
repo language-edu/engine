@@ -403,6 +403,12 @@ function fitText(f){
   if (!f.clientWidth) return;
   let size = parseFloat(getComputedStyle(f).fontSize);
   while (f.scrollWidth > f.clientWidth + 1 && size > 10){ size -= 1; f.style.fontSize = size + "px"; f.dataset.fit = "1"; }
+  /* długi wzór słów kluczowych („✱ …”) nie mieści się nawet po zmniejszeniu: skróć z „…”, pełny tekst w podpowiedzi i w kluczu */
+  if (f.scrollWidth > f.clientWidth + 1 && /^✱/.test(f.value)){
+    const full = f.value; let n = full.length;
+    while (f.scrollWidth > f.clientWidth + 1 && n > 10){ n -= 2; f.value = full.slice(0, n).trimEnd() + " …"; }
+    f.dataset.clip = "1"; f.title = "Open answer, it must contain these words: " + full.replace(/^✱\s*/, "");
+  }
 }
 function fitOnShow(f){
   if (f.clientWidth){ fitText(f); return; }

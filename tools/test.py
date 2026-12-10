@@ -133,7 +133,7 @@ def main():
                       document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
                       document.querySelectorAll('section.ex').forEach(s => { const a = [...s.querySelectorAll('button')].find(b => b.textContent.includes('Show all')); if (a) a.click(); }); }""")
                     pg.wait_for_timeout(600)
-                    cut = pg.evaluate("""() => [...document.querySelectorAll('section.ex input[type=text], section.ex textarea.gap')].filter(i => i.clientWidth && (i.scrollWidth > i.clientWidth + 1 || i.scrollHeight > i.clientHeight + 1)).map(i => (i.closest('section.ex') || {}).id + ': ' + i.value.slice(0, 40))""")
+                    cut = pg.evaluate("""() => [...document.querySelectorAll('section.ex input[type=text], section.ex textarea.gap')].filter(i => i.clientWidth && !i.dataset.clip && (i.scrollWidth > i.clientWidth + 1 || i.scrollHeight > i.clientHeight + 1)).map(i => (i.closest('section.ex') || {}).id + ': ' + i.value.slice(0, 40))""")
                     bad += [f"answer cut off on a phone after Show all: {c}" for c in cut]
                 problems += [f"{name}: {x}" for x in bad]
                 problems += [f"{name}: JS error: {e}" for e in errs]
