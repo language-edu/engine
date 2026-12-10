@@ -1590,12 +1590,16 @@ const RENDER = {
       r.body.append(form);
     }
     const dlg = el("div", { class: "wdlg" }); if (ex.dialogueTitle) dlg.append(el("div", { class: "wdh noselect" }, ex.dialogueTitle));
+    const chat = el("div", { class: "chat wchat" }), first = (ex.dialogue && ex.dialogue[0] || [])[0]; let prevWho = null;   /* dialog mówiony = dymki */
     (ex.dialogue || []).forEach(([who, fixed, k], i) => {
-      const row = el("div", { class: "wl" + (k ? "" : " noselect") }, el("span", { class: "who noselect" }, who + ":"));
-      if (fixed) row.append(el("span", { class: k ? "pre noselect" : "" }, fixed));
-      if (k) row.append(inp(k, who + ", line " + (i + 1)));
-      dlg.append(row);
+      const bbl = el("div", { class: "bbl" });
+      if (fixed) bbl.append(el("span", { class: k ? "cue noselect" : "" }, fixed));
+      if (k) bbl.append(inp(k, who + ", line " + (i + 1)));
+      const row = el("div", { class: "msg" + (who === first ? "" : " me") + (who === prevWho ? " same" : "") + (k ? "" : " noselect") },
+        el("span", { class: "av noselect", "aria-hidden": "true" }, who[0]), el("div", { class: "mb" }, el("span", { class: "who noselect" }, who), bbl));
+      chat.append(row); prevWho = who;
     });
+    dlg.append(chat);
     r.body.append(dlg);
     const v = k => (fields[k].value || "").trim();
     r.buildText = () => {
@@ -1822,6 +1826,56 @@ const RENDER = {
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
       fields.push([f, n]); line.append(ex.list ? el("span", { class: "nn" }, (n + nOff) + ".") : el("sup", null, String(n)), f); lastGap = [f, n];
     });
+    /* bubbles: true = wiersze „X: …” / „Y: …” jako dymki z awatarem (X po lewej, Y po prawej), luki wewnątrz dymków */
+    if (ex.bubbles){
+      let chat = null, prev = null; box.classList.add("bbls");
+      [...box.children].forEach(row => {
+        const b0 = row.firstChild, who = b0 && b0.nodeName === "B" && /^[A-Z]:$/.test(b0.textContent) ? b0.textContent[0] : null;
+        if (!who){ chat = null; prev = null; return; }
+        if (!chat){ chat = el("div", { class: "chat" }); box.insertBefore(chat, row); prev = null; }
+        b0.remove();
+        const bbl = el("div", { class: "bbl" }); while (row.firstChild) bbl.append(row.firstChild);
+        bbl.querySelectorAll("sup").forEach(sp => {   /* numer luki jako podpowiedź w polu zamiast górnego indeksu */
+          const f = sp.nextElementSibling, n = sp.textContent; sp.remove();
+          if (f && f.tagName === "INPUT") f.placeholder = n; else if (f && f.tagName === "SELECT") f.options[0].textContent = n + "  …";
+        });
+        row.className = "msg" + (who === "Y" ? " me" : "") + (prev === who ? " same" : "");
+        row.append(el("span", { class: "who", "aria-hidden": "true" }, who), bbl);
+        chat.append(row); prev = who;
+      });
+    }
+    if (ex.pickPhoto){   /* pickPhoto: {nrLuki: {head: nr nagłówka „# …”, photos: {A: "klucz", B: "klucz"}}}, luka (lista) jest ukryta, wybór zdjęcia kliknięciem */
+      const heads = box.querySelectorAll(".tgh"), pks = [];
+      const sync = () => pks.forEach(([pk, f]) => { pk.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === f.value)); pk.classList.remove("st-ok", "st-bad"); ["st-ok", "st-bad"].forEach(c => { if (f.classList.contains(c)) pk.classList.add(c); }); });
+      fields.forEach(([f, n]) => {
+        const cfg = ex.pickPhoto[n]; if (!cfg) return;
+        const row = f.parentElement; if (row && row !== box) row.style.display = "none";
+        const pk = el("div", { class: "pkph noselect", role: "group", "aria-label": "Photo for dialogue" }, el("span", { class: "pkq" }, "Which photo?"));
+        Object.keys(cfg.photos).forEach(L => {
+          const b = el("button", { type: "button", class: "pkb", "data-v": L, "aria-label": "Photo " + L }, el("img", { src: IMAGES[cfg.photos[L]], alt: "", draggable: "false" }), el("b", null, L));
+          b.addEventListener("click", () => {
+            f.value = f.value === L ? "" : L; setState(f, "");
+            fields.forEach(([g, m]) => { if (g !== f && ex.pickPhoto[m] && g.value === f.value && f.value){ g.value = ""; setState(g, ""); g.dispatchEvent(new Event("input")); } });
+            f.dispatchEvent(new Event("input")); sync();
+          });
+          pk.append(b);
+        });
+        const h = heads[cfg.head]; if (h) h.after(pk); else box.prepend(pk);
+        pks.push([pk, f]);
+        f.addEventListener("input", sync); f.addEventListener("change", sync);
+        new MutationObserver(sync).observe(f, { attributes: true, attributeFilter: ["class"] });
+      });
+      sync(); r.syncPick = sync;
+    }
+    if (ex.align){   /* wiersz = etykieta + lista; etykiety w jednej kolumnie, listy równej szerokości */
+      let lw = 0; const rows = [];
+      [...box.children].forEach(row => {
+        const sel = row.querySelector("select"); if (!sel) return;
+        const lbl = el("span", { class: "alb" }); while (row.firstChild && row.firstChild !== sel) lbl.append(row.firstChild);
+        row.append(lbl, sel); row.classList.add("alr"); lw = Math.max(lw, lbl.textContent.length); rows.push(row);
+      });
+      box.classList.add("aligned"); box.style.setProperty("--lw", (lw + 3) + "ch");
+    }
     if (ex.posts && (ex.postRows || ex.postPic)){   /* układ jak w książce: tytuł nad całością, posty w 2 kolumnach (postRows w pierwszej), zdjęcie z boku (postPic) */
       const ttl = box.querySelector(":scope > .ptitle");
       if (ttl){ ttl.remove(); ttl.classList.add("ptop"); r.body.append(ttl); }
@@ -1838,7 +1892,7 @@ const RENDER = {
     addControls(r, () => {
       const key = ex.answers || keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
       gradeFields(r, fields.map(([f, n]) => [f, String(key[n - 1]).split("|").map(x => x.trim())]));
-    }, () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
+    }, () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); f.dispatchEvent(new Event("input")); }); });
   },
 
   open(r){
