@@ -1264,10 +1264,13 @@ const RENDER = {
       });
       body.append(p);
     });
-    r.body.append(el("div", { class: "email" }, el("div", { class: "bar" }, r.ex.bar || ""), body));
-    r.solvers = () => { const key = keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
+    /* head: [["Od","Tetiana"],["Do","Dziadek Radek"]] = nagłówek jak w programie pocztowym (etykieta + wartość w osobnych wierszach) */
+    const bar = el("div", { class: "bar" });
+    if (ex.head) ex.head.forEach(h => bar.append(el("div", { class: "hrow" }, el("span", { class: "hk" }, h[0] + ":"), el("span", { class: "hv" }, h[1])))); else bar.append(r.ex.bar || "");
+    r.body.append(el("div", { class: "email" + (ex.head ? " mail" : "") }, bar, body));
+    r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
     addControls(r, () => {
-      const key = keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
+      const key = ex.answers || keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
       gradeFields(r, fields.map(([f, n]) => [f, String(key[n - 1]).split("|").map(x => x.trim())]));
     }, () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
   },

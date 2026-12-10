@@ -133,6 +133,13 @@ ol.items.nonum{list-style:none;padding-left:0}
 .email{border:2px solid var(--line);border-radius:12px;overflow:hidden;max-width:640px}
 .email .bar{background:#E8ECF1;padding:8px 14px;font-size:15px;color:var(--muted);border-bottom:2px solid var(--line)}
 .email .body{padding:16px;line-height:2.3}
+.email.mail{box-shadow:0 2px 8px rgba(29,42,58,.08);max-width:680px}
+.email.mail .bar{padding:10px 18px;font-size:15px}
+.email .hrow{display:flex;gap:10px;line-height:1.7}
+.email .hk{color:var(--muted);font-weight:800;min-width:2.4em}
+.email .hv{color:var(--ink);font-weight:700}
+.email.mail .body{padding:14px 18px 16px;line-height:2.5}
+.email.mail .body div+div{margin-top:6px}
 .email sup{font-weight:800;color:var(--blue);margin-right:2px}
 
 /* reading */
