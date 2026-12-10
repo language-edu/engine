@@ -185,8 +185,8 @@ const REG = {}; // id -> {ex, num, fb, kwBox, score}
 function makeCard(ex, num){
   const sec = el("section", { class: "ex" + (ex.extra ? " extra" : ""), id: "ex-" + ex.id });
   const h = el("div", { class: "ex-head" },
-    num !== "" ? el("div", { class: "door", "aria-hidden": "true" }, String(num)) : null,
-    el("h2", null, ex.title, ex.extra ? el("span", { class: "tag" }, "Extra") : null, ex.teacher ? el("span", { class: "tag teacher" }, "Checked by teacher") : null, ex.page && TEACHER_MODE ? pageRefs(ex.page) : null));
+    num !== "" ? el("div", { class: "door" + (String(num).length > 2 ? " long" : ""), "aria-hidden": "true" }, String(num)) : null,
+    el("h2", null, ex.title, ex.extra ? el("span", { class: "tag" }, typeof ex.extra === "string" ? ex.extra : "Extra" + (/^WB\b/.test(ex.page || "") ? " · Workbook" : "")) : null, ex.teacher ? el("span", { class: "tag teacher" }, "Checked by teacher") : null, ex.page && TEACHER_MODE ? pageRefs(ex.page) : null));
   sec.append(h);
   if (TEACHER_MODE){
     const bd = [];
@@ -206,13 +206,24 @@ function makeCard(ex, num){
   }
   if (ex.instr) sec.append(el("p", { class: "instr" }, ex.instr));
   if (ex.hint) sec.append(el("p", { class: "hint" }, ex.hint));
-  if (ex.pl && !TEACHER_MODE) sec.append(el("p", { class: "pl-note", lang: "pl", html: "<span>PL</span>" + ex.pl }));   /* notka po polsku pod poleceniem (tylko uczeń) */
-  if (TEACHER_MODE) teacherBlocks(ex).forEach(b => sec.append(b));
+  if (ex.pl && !TEACHER_MODE){   /* notka po polsku pod poleceniem (tylko uczeń); przycisk PL zwija ją, wybór pamiętany dla wszystkich ćwiczeń */
+    const plb = el("button", { type: "button", class: "pl-toggle", "aria-label": "Polish translation: show or hide" }, "PL"), plt = el("span", { class: "pl-text", html: ex.pl });
+    const plbox = el("p", { class: "pl-note", lang: "pl" }, plb, plt);
+    const plApply = c => { document.querySelectorAll(".pl-note").forEach(n => { n.classList.toggle("closed", c); const b = n.querySelector(".pl-toggle"); if (b) b.setAttribute("aria-expanded", c ? "false" : "true"); }); };
+    let plClosed = false; try { plClosed = localStorage.getItem("pl-closed") === "1"; } catch (e) {}
+    plb.addEventListener("click", () => { const c = !plbox.classList.contains("closed"); try { localStorage.setItem("pl-closed", c ? "1" : "0"); } catch (e) {} plApply(c); });
+    plbox.classList.toggle("closed", plClosed); plb.setAttribute("aria-expanded", plClosed ? "false" : "true");
+    sec.append(plbox);
+  }
+  /* pojedyncze pytanie wyboru: wskazówki nauczyciela pod zadaniem, nie nad nim (tipsAfter: true/false wymusza) */
+  const tipsLate = ex.tipsAfter != null ? ex.tipsAfter : (ex.type === "pick" && ex.items && ex.items.length === 1);
+  if (TEACHER_MODE && !tipsLate) teacherBlocks(ex).forEach(b => sec.append(b));
   /* pola dla ćwiczeń z książki: bookMedia (nagranie/film), pics (wycinki z książki), pre (tekst do przeczytania) */
-  if (ex.bookMedia) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
+  if (ex.bookMedia && !ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));   /* mediaAfter: true = zadanie na górze, film pod nim */
   const pics = ex.pics ? el("div", { class: "bkpics noselect" }, ex.pics.map(k => el("img", { src: IMAGES[k] || k, alt: "", draggable: "false" }))) : null;
   if (pics && ex.side === false) sec.append(pics);
   if (ex.pre){ const pre = el("div", { class: "bkpre", html: ex.pre }); pre.querySelectorAll("img[data-img]").forEach(i => { i.src = IMAGES[i.dataset.img] || ""; }); sec.append(pre); }   /* <img data-img="klucz"> = obrazek z IMAGES */
+  if (ex.profiles) sec.append(profileGrid(ex.profiles));   /* profiles: { cols, items: [{ img, name, rows: [[ikona, tekst]] }] } */
   const body = el("div", { class: "body" });
   /* obrazek z książki obok zadania (side: false = nad zadaniem) */
   const hasAudio = [ex.media].concat(ex.bookMedia || []).some(k => k && ((CONFIG.media || {})[k] || {}).type === "audio");
@@ -227,11 +238,13 @@ function makeCard(ex, num){
     if (TEACHER_MODE && sec.childNodes.length > 1){
       const ml = el("div", { class: "mleft" }), mr = el("div", { class: "mright" });
       const vids = [];
-      [...sec.childNodes].slice(1).forEach(n => { const md = n.classList && n.classList.contains("media"); if (md && !n.querySelector("iframe.audio, audio")) vids.push(n); else if (n.classList && n.classList.contains("bkpre")) vids.push(n); else (md ? mr : ml).append(n); });   /* tekst z książki (pre) też na całą szerokość */
+      [...sec.childNodes].slice(1).forEach(n => { const md = n.classList && n.classList.contains("media"); if (md && (ex.mediaSide !== true || !n.querySelector("iframe.audio, audio"))) vids.push(n); else if (n.classList && n.classList.contains("bkpre")) vids.push(n); else (md ? mr : ml).append(n); });   /* tekst z książki (pre) też na całą szerokość */
       sec.append(el("div", { class: "metarow" }, ml, mr), ...vids); sec._mr = mr;   /* filmy zostają na całą szerokość */
     }
     if (pics && ex.side !== false) sec.append(el("div", { class: "bkrow" }, pics, body)); else sec.append(body);
   }
+  if (TEACHER_MODE && tipsLate) teacherBlocks(ex).forEach(b => sec.append(b));
+  if (ex.bookMedia && ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
   const r = { ex, num, sec, body, shown: 0 };
   r.fb = el("div", { class: "fb", role: "status" });
   r.kwBox = el("div", { class: "keyword", "aria-live": "polite" });
@@ -331,8 +344,9 @@ function addControls(r, onCheck, onClear, extraBtns){
       r.revealed = true;
       r.score.textContent = Math.min(r.shown, sv.length) + " / " + sv.length + " shown";
     };
-    tbtns = [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(false) }, "👁 Show next"),
-             el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show all")];
+    tbtns = r.single ? [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show answer")]   /* jedno pytanie: bez „Show next” */
+      : [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(false) }, "👁 Show next"),
+         el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show all")];
   }
   const c = el("div", { class: "controls" },
     el("button", { class: "btn", onclick: onCheck }, "Check"),
@@ -389,6 +403,12 @@ function fitText(f){
   if (!f.clientWidth) return;
   let size = parseFloat(getComputedStyle(f).fontSize);
   while (f.scrollWidth > f.clientWidth + 1 && size > 10){ size -= 1; f.style.fontSize = size + "px"; f.dataset.fit = "1"; }
+  /* długi wzór słów kluczowych („✱ …”) nie mieści się nawet po zmniejszeniu: skróć z „…”, pełny tekst w podpowiedzi i w kluczu */
+  if (f.scrollWidth > f.clientWidth + 1 && /^✱/.test(f.value)){
+    const full = f.value; let n = full.length;
+    while (f.scrollWidth > f.clientWidth + 1 && n > 10){ n -= 2; f.value = full.slice(0, n).trimEnd() + " …"; }
+    f.dataset.clip = "1"; f.title = "Open answer, it must contain these words: " + full.replace(/^✱\s*/, "");
+  }
 }
 function fitOnShow(f){
   if (f.clientWidth){ fitText(f); return; }
@@ -870,8 +890,28 @@ function speak(t){
     speechSynthesis.speak(u);
   } catch (e) {}
 }
+/* wspólne klocki układu: zdjęcie (naturalne proporcje, pełna szerokość; round = celowe koło 1:1) i tekst z podświetlonym fragmentem (*oo*) */
+function picEl(src, alt, round){ return el("img", { class: "fit" + (round ? " circle" : ""), src: IMAGES[src] || src, alt: alt || "", draggable: "false" }); }
+const plainHl = s => String(s).replace(/\*/g, "");
+function hlNode(s){ const f = document.createDocumentFragment(); String(s).split("*").forEach((p, i) => { if (p) f.append(i % 2 ? el("span", { class: "hl" }, p) : document.createTextNode(p)); }); return f; }
+function profileGrid(p){
+  const g = el("div", { class: "prof noselect", style: "--cols:" + (p.cols || 3) });
+  p.items.forEach(c => g.append(el("div", { class: "pcard" }, c.img ? picEl(c.img, c.name) : null, el("b", { class: "pname" }, c.name),
+    el("ul", { class: "prows" }, (c.rows || []).map(([ic, t]) => el("li", null, el("span", { class: "pfi" }, ic), el("span", { class: "pft" }, t)))))));
+  return g;
+}
+/* przełącznik widoczności tłumaczeń: oba / tylko polski (zakryty angielski) / tylko angielski (zakryty polski); stoi w nagłówku po prawej */
+function coverToggle(r, ul){
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Show" });
+  const opts = [["", "EN + PL", "Show both"], ["covered", "PL", "Hide English: say the English word"], ["coverpl", "EN", "Hide Polish: say the meaning"]];
+  const bs = opts.map(([cls, label, tip]) => { const b = el("button", { type: "button", title: tip, "aria-pressed": cls === "" ? "true" : "false" }, label);
+    b.addEventListener("click", () => { ul.classList.remove("covered", "coverpl"); if (cls) ul.classList.add(cls); ul.querySelectorAll("li").forEach(li => li.classList.remove("peek")); bs.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); });
+    return b; });
+  seg.append(...bs); const head = r.sec.querySelector(".ex-head"); (head || r.body).append(seg);
+}
+function covered(ul){ return ul.classList.contains("covered") || ul.classList.contains("coverpl"); }
 function sayBtn(text){
-  const b = el("button", { class: "say", type: "button", "aria-label": "Listen: " + text, title: "Listen (British English)" }, "🔊");
+  const b = el("button", { class: "say", type: "button", "aria-label": "Listen: " + text, title: "Listen (British English)", html: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>' });
   b.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); speak(text); });
   b.addEventListener("keydown", ev => ev.stopPropagation());
   return b;
@@ -1186,14 +1226,20 @@ const RENDER = {
       el("div", null, ex.look.map(([a, b]) => el("span", { class: "lp" }, a, el("b", null, " → "), b)))));
     if (ex.bank) r.body.append(el("div", { class: "bank noselect" }, ex.bank.map(b => el("span", null, b))));
     if (ex.example) r.body.append(el("div", { class: "bubbles noselect" }, el("div", { class: "bub" }, ex.example[0]), el("div", { class: "bub r" }, ex.example[1])));
-    const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") }); const fields = [];
+    /* krótkie pozycje (np. „meet →”) w 8+ wierszach: dwie kolumny, numer i słowo w stałych kolumnach, pola równo */
+    const shortList = ex.items.length >= 8 && !ex.cls && ex.items.every(it => (String(it[0]).replace(/<[^>]*>/g, "").length + String(it[2] || "").length) <= 20);
+    /* pole na końcu polecenia („She / like / COOK (+) →”): polecenia w jednej kolumnie, pola równe i w jednej linii; luka w środku zdania: wszystkie pola tej samej szerokości */
+    const endGap = !shortList && !ex.cls && ex.items.every(it => !it[2]);
+    const sameW = Math.max(...ex.items.map(it => fitCh(it[1]) || 11));
+    const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") + (shortList ? " short" : "") + (endGap ? " aligned" : "") }); const fields = [];
     ex.items.forEach((it, i) => {
       const f = guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + (i + 1) }));
-      f.value = s.v[i] || ""; f.style.width = "min(" + (fitCh(it[1]) || 11) + "ch, 100%)";
+      f.value = s.v[i] || ""; f.style.width = "min(" + (ex.cls ? (fitCh(it[1]) || 11) : sameW) + "ch, 100%)";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, it[1].flatMap(x => String(x).split("|").map(t => t.trim()))]);   /* „a|b” = dwie poprawne odpowiedzi */
       ol.append(el("li", null, it[0], f, it[2]));
     });
+    if (shortList){ const n = ex.items.length, c = n >= 13 ? 3 : 2; ol.style.setProperty("--c", c); ol.style.setProperty("--r", Math.ceil(n / c)); }   /* 13+ pozycji: 3 kolumny po ~5; mniej: 2 kolumny */
     r.body.append(ol);
     r.solvers = () => fields.map(([f, alts]) => () => fill(f, alts));
     addControls(r, () => gradeFields(r, fields), () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
@@ -1238,32 +1284,58 @@ const RENDER = {
     r.body.append(el("div", { html: ex.html || "" }));
   },
 
+  /* photowords: items [[obrazek, wzór, odpowiedź(a|b), dopisek?]]; wzór (np. "r _ _ ning") jest placeholderem pola,
+     numer po lewej, dopisek (np. "TV") po prawej od pola; cols = liczba kolumn jak w książce; round = zdjęcia jako pełne koła 1:1 */
   photowords(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
-    const grid = el("div", { class: "pw" }); const fields = [];
-    ex.items.forEach(([img, pat, ans], i) => {
-      const f = guard(el("input", { class: "gap", type: "text", "aria-label": "word " + (i + 1) }));
+    const grid = el("div", { class: "pw", style: "--cols:" + (ex.cols || 3) }); const fields = [];
+    ex.items.forEach(([img, pat, ans, after], i) => {
+      const f = guard(el("input", { class: "gap", type: "text", placeholder: pat, "aria-label": "word " + (i + 1) }));
       f.value = s.v[i] || "";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, String(ans).split("|").map(x => x.trim())]);   /* „a|b” = dwie poprawne odpowiedzi */
-      grid.append(el("div", { class: "pwc" },
-        el("div", { class: "pwi noselect" }, el("span", { class: "pwn" }, String(i + 1)), el("img", { src: IMAGES[img], alt: "photo " + (i + 1), draggable: "false" })),
-        el("div", { class: "pwp noselect" }, pat), f));
+      grid.append(el("div", { class: "pwc" }, el("div", { class: "pwi noselect" }, picEl(img, "photo " + (i + 1), ex.round)),
+        el("div", { class: "pwrow" }, el("span", { class: "pwn" }, String(i + 1)), f, after ? el("span", { class: "pwa" }, after) : null)));
     });
     r.body.append(grid);
     r.solvers = () => fields.map(([f, alts]) => () => fill(f, alts));
     addControls(r, () => gradeFields(r, fields), () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
   },
 
+  /* --- scale: ranking na skali (np. „Number the verbs 1–4”): marks ["😍","🙂","🙁","😡"], ends ["very positive","very negative"],
+     items ["don’t like", …], key [indeks poprawnego numeru dla każdego słowa], cols (domyślnie liczba słów) --- */
+  scale(r){
+    const ex = r.ex, s = st(ex.id); s.v = s.v || {}; const n = ex.marks.length;
+    const marks = el("div", { class: "smarks", style: "--n:" + n }, ex.marks.map((m, i) => el("div", { class: "sm" }, el("b", null, String(i + 1)), el("span", { class: "se" }, m),
+      ex.ends && (i === 0 || i === n - 1) ? el("small", null, ex.ends[i === 0 ? 0 : 1]) : null)));
+    r.body.append(el("div", { class: "scalebar noselect", style: "--n:" + n }, el("div", { class: "sbar" }), marks));
+    const grid = el("div", { class: "stiles noselect", style: "--cols:" + (ex.cols || ex.items.length) }); const tiles = [];
+    ex.items.forEach((w, i) => {
+      const btns = [...Array(n).keys()].map(k => { const b = el("button", { type: "button", "aria-pressed": "false" }, String(k + 1));
+        b.addEventListener("click", () => { s.v[i] = k; save(); tile.classList.remove("st-ok", "st-bad"); paint(); }); return b; });
+      const paint = () => btns.forEach((b, k) => b.setAttribute("aria-pressed", s.v[i] === k));
+      const tile = el("div", { class: "stile" }, el("b", null, w), el("div", { class: "snums" }, btns));
+      paint(); tiles.push([tile, paint]); grid.append(tile);
+    });
+    r.body.append(grid);
+    r.solvers = () => tiles.map(([t, p], i) => () => { s.v[i] = ex.key[i]; save(); p(); t.classList.add("st-ok"); });
+    addControls(r, () => {
+      let ok = 0;
+      tiles.forEach(([t], i) => { const gd = s.v[i] === ex.key[i]; if (gd) ok++; t.classList.remove("st-ok", "st-bad"); t.classList.add(gd ? "st-ok" : "st-bad"); });
+      report(r, ok, tiles.length, new Set(), ok < tiles.length);
+    }, () => { s.v = {}; save(); tiles.forEach(([t, p]) => { t.classList.remove("st-ok", "st-bad"); p(); }); });
+  },
+
   pick(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
-    const ol = el("ol", { class: "items pick noselect" }); const groups = [];
+    const single = ex.items.length === 1; r.single = single;   /* jedno pytanie: bez numeru, duże równe przyciski wyboru */
+    const ol = el("ol", { class: "items pick noselect" + (single ? " single" : "") }); const groups = [];
     let g = 0;
     ex.items.forEach(text => {
       const li = el("li");
       text.split(/(\[[^\]]+\])/).forEach(part => {
         const m = part.match(/^\[(.+)\]$/);
-        if (!m){ li.append(part); return; }
+        if (!m){ if (single && !part.trim().replace(/[.!?]/g, "")) return; li.append(single ? el("span", { class: "stem" }, part.trim()) : part); return; }
         const gi = g++; const opts = m[1].split("|");
         const wrap = el("span", { class: "pg" });
         const btns = opts.map((o, oi) => {
@@ -1700,20 +1772,36 @@ const RENDER = {
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     if (ex.media) r.body.append(mediaBlock(ex.media));
     if (ex.bank) r.body.append(el("div", { class: "bank noselect" }, ex.bank.map(b => el("span", null, b))));
-    const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + " noselect" }); const fields = [];
+    const box = el("div", { class: (ex.cls ? ex.cls : ex.notes != null ? "notes" : (ex.lines || ex.speakers) ? "dlgtext" + (ex.speakers ? " spk" : "") : "summarytext") + (ex.posts ? " posts" : "") + (ex.list ? " numlist" : "") + " noselect" }); const fields = [];
     if (ex.notes != null){ if (ex.notes) box.append(el("img", { src: IMAGES[ex.notes], alt: "", draggable: "false" })); box.append(el("div", { class: "nt" }, ex.title)); }
-    let line = el("div"); box.append(line);
+    /* list: numerowana lista z równymi polami; example: pierwszy wiersz podany (np. „1. shopping”), luki numerowane od 2 */
+    if (ex.list && ex.example) box.append(el("div", null, el("span", { class: "nn" }, "1."), el("span", { class: "exw exfield" }, ex.example, el("span", { class: "extick", "aria-hidden": "true" }, "✓"))));
+    const nOff = ex.list && ex.example ? 1 : 0;
+    let line = el("div"), lastGap = null; box.append(line);
     ex.text.split(/(\{\d+\}|\n)/).forEach(part => {
-      if (part === "\n"){ line = el("div"); box.append(line); return; }
+      if (part === "\n"){ line = el("div"); lastGap = null; box.append(line); return; }
       const m = part.match(/^\{(\d+)\}$/);
       if (!m){
         if (!line.childNodes.length){   /* "---" = pozioma kreska, "# Tytuł" = nagłówek części (textgaps) */
           if (part === "---"){ line.className = "tgdiv"; return; }
           if (/^# /.test(part)){ line.className = "tgh"; line.append(part.slice(2)); return; }
         }
+        if (ex.posts && lastGap){   /* „(e…)” po luce: wzór wchodzi do pola jako placeholder (litery + podkreślniki), nawias znika */
+          const hm = part.match(/^\s*\(([a-z]+)…\)/);
+          if (hm){ const kk = ex.answers || keyFromConfig(ex.keyFrom) || [], a0 = String(kk[lastGap[1] - 1] || "").split("|")[0].trim();
+            const ph = hm[1] + (a0.length > hm[1].length ? " " + Array(a0.length - hm[1].length).fill("_").join(" ") : ""); lastGap[0].placeholder = ph; lastGap[0].style.width = "min(" + (ph.length + 2) + "ch, calc(100% - 2ch))"; part = part.slice(hm[0].length); }
+          lastGap = null; if (!part) return;
+        }
         if (ex.speakers && !line.childNodes.length){
           const sp = part.match(/^([A-Z][a-z]+):\s?(.*)$/s);
-          if (sp){ line.append(el("span", { class: "who" }, sp[1] + ":"), sp[2]); return; }
+          if (sp){ line.className = ex.posts ? "post" : ""; line.append(el("span", { class: "who" }, ex.posts ? sp[1] : sp[1] + ":"), ex.posts ? " " : "", sp[2]);
+            if (ex.posts && ex.tick){   /* tick: ✓ przy każdym poście („zaznacz osoby, z którymi się zgadzasz”), wybór zapamiętany */
+              const who = sp[1], tk = s.tick = s.tick || {}, tb = el("button", { type: "button", class: "ptick", "aria-label": "I agree with " + who, "aria-pressed": tk[who] ? "true" : "false" }, "✓");
+              tb.addEventListener("click", () => { tk[who] = !tk[who]; tb.setAttribute("aria-pressed", tk[who] ? "true" : "false"); save(); });
+              line.prepend(tb);
+            }
+            return; }
+          if (ex.posts) line.className = "ptitle";
         }
         if (!ex.lines){ line.append(part); return; }
         part.split(/(\([a-z]+\)|^[XY]:)/).forEach(p => {
@@ -1729,9 +1817,20 @@ const RENDER = {
       f.value = s.v[n] || "";
       const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
-      fields.push([f, n]); line.append(el("sup", null, String(n)), f);
+      fields.push([f, n]); line.append(ex.list ? el("span", { class: "nn" }, (n + nOff) + ".") : el("sup", null, String(n)), f); lastGap = [f, n];
     });
-    r.body.append(box);
+    if (ex.posts && (ex.postRows || ex.postPic)){   /* układ jak w książce: tytuł nad całością, posty w 2 kolumnach (postRows w pierwszej), zdjęcie z boku (postPic) */
+      const ttl = box.querySelector(":scope > .ptitle");
+      if (ttl){ ttl.remove(); ttl.classList.add("ptop"); r.body.append(ttl); }
+      const wrap = el("div", { class: "pwrap" + (ex.postPic ? " withpic" : "") });
+      if (ex.postRows){ box.classList.add("colflow"); const ps = box.querySelectorAll(":scope > .post"); if (ps[ex.postRows]) ps[ex.postRows].classList.add("colbreak"); }
+      wrap.append(box);
+      if (ex.postPic) wrap.append(el("figure", { class: "ppic" }, picEl(ex.postPic, "")));
+      r.body.append(wrap);
+    } else {
+      if (ex.list && fields.length + nOff >= 8) box.style.setProperty("--r", Math.ceil((fields.length + nOff) / 2));
+      r.body.append(box);
+    }
     r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
     addControls(r, () => {
       const key = ex.answers || keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
@@ -1790,22 +1889,77 @@ const RENDER = {
     const ex = r.ex;
     const ul = el("ul", { class: "phrases noselect" });
     ex.items.forEach(([en, pl]) => {
-      const li = el("li", null, ex.speak ? sayBtn(en) : null, el("span", { class: "en" }, en), el("span", { class: "pl" }, pl));
-      li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
+      const li = el("li", null, ex.speak ? sayBtn(en) : null, el("div", { class: "ptx" }, el("span", { class: "en" }, en), el("span", { class: "pl" }, pl)));
+      li.addEventListener("click", () => { if (covered(ul)) li.classList.toggle("peek"); else if (ul.classList.contains("phrases") && ex.speak) speak(li.querySelector(".en").textContent); });
       ul.append(li);
     });
-    const btn = el("button", { class: "btn", type: "button" }, "Cover phrases");
-    btn.addEventListener("click", () => {
-      const c = ul.classList.toggle("covered");
-      ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
-      btn.textContent = c ? "Show phrases" : "Cover phrases";
-    });
-    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, btn), ul);
+    ul.style.setProperty("--r", Math.ceil(ex.items.length / 2));   /* dwie kolumny wypełniane kolumnami: bez samotnej karty w ostatnim rzędzie */
+    coverToggle(r, ul); r.body.append(ul);
   },
 
   /* --- 🧠 karta gramatyczna (bez sprawdzania): cards: [{ title, lines: ["HTML", …] }], note --- */
+  /* grammarcard: wersja prosta (cards + note) albo pełna karta „Remember it!”:
+     heading, formula [[["😍 love","g1"],["🙂 like","g2"],…], {box:"verb"}, {tag:"-ing"}] (grupy chipów i klocki łączone „+”),
+     examples [HTML], tiles [{ icon, title, lines:[HTML], foot, c:"t1|t2|t3" }], rhyme (HTML), cols (kafelków w rzędzie) */
   grammarcard(r){
-    const ex = r.ex, box = el("div", { class: "gcards" });
+    const ex = r.ex;
+    if (ex.formula || ex.tiles || ex.sentences || ex.pic || ex.table){
+      const box = el("div", { class: "gbank" });
+      /* przykłady z nagrania + ilustracja z podpisem (jak w książce): sentences [HTML], rules [HTML], pic klucz, caption tekst (🔊) */
+      if (ex.sentences || ex.pic){
+        const left = el("div", { class: "gleft" });
+        if (ex.sentences){
+          const plain = h => { const d = document.createElement("div"); d.innerHTML = h; return d.textContent.trim(); };
+          const cap = ex.caption ? ex.caption.trim() : "";
+          const gs = el("div", { class: "gsent" }, ex.sentences.map(l => {
+            const txt = plain(l), q = /\?$/.test(txt);
+            /* love / like / don’t like / hate w kolorach z ramki „Remember it!” (pytania bez koloru) */
+            const html = q ? l : l.replace(/(don[’']t like|love|like|hate)/i, m => '<span class="cw ' + (/^don/i.test(m) ? "g3" : /^love/i.test(m) ? "g1" : /^like/i.test(m) ? "g2" : "g4") + '">' + m + '</span>');
+            const p = el("p", null, sayBtn(txt), el("span", { html }));
+            return p;
+          }));
+          if (ex.rules) gs.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l.replace(/-ing/g, '<span class="gtag sm">-ing</span>') }))));
+          left.append(gs);
+        } else if (ex.rules) left.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l }))));
+        const fig = ex.pic ? el("figure", { class: "gfig" }, picEl(ex.pic, ex.caption || ""), ex.caption ? el("figcaption", null, el("span", null, ex.caption), sayBtn(ex.caption)) : null) : null;
+        box.append(el("div", { class: "grow" + (fig ? "" : " nofig") }, left, fig));
+      }
+      /* tabela z książki: table { title, head: [..], rows: [[HTML, HTML, ..]] } */
+      if (ex.table){
+        const tb = ex.table;
+        box.append(el("div", { class: "gtable" }, tb.title ? el("h4", null, tb.title) : null,
+          el("div", { class: "tw" }, el("table", null, tb.head ? el("tr", null, tb.head.map(h => el("th", null, h))) : null,
+            tb.rows.map(row => el("tr", null, row.map(c => el("td", { html: c }))))))));
+      }
+      if (!(ex.formula || ex.tiles || ex.rhyme)){ r.body.append(box); return; }
+      const main = el("div", { class: "gmain" });
+      if (ex.heading) main.append(el("h4", null, ex.heading));
+      if (ex.formula){
+        const row = el("div", { class: "gformula" });
+        ex.formula.forEach((p, i) => {
+          if (i) row.append(el("span", { class: "gplus" }, "+"));
+          if (Array.isArray(p)) row.append(el("div", { class: "gchips" }, p.map(([t, c]) => el("span", { class: "chip " + (c || "") }, t))));
+          else row.append(el("span", { class: p.box ? "gbox" : "gtag" }, p.box || p.tag));
+        });
+        main.append(row);
+      }
+      if (ex.examples) main.append(el("div", { class: "gex" }, ex.examples.map(l => el("div", { html: l }))));
+      box.append(main);
+      if (ex.tiles) box.append(el("div", { class: "gtiles", style: "--cols:" + (ex.cols || ex.tiles.length) }, ex.tiles.map(t => el("div", { class: "gtile " + (t.c || "") },
+        el("div", { class: "gth" }, t.icon ? el("span", { class: "gi" }, t.icon) : null, t.title), el("div", { class: "gtl" }, t.lines.map(l => el("div", { html: l }))), t.foot ? el("small", null, t.foot) : null))));
+      if (ex.rhyme){   /* rymowanka: dwa dwuwiersze, kluczowe słowa wyróżnione (rhymeHl: [...]), 🔊 czyta całość */
+        const lines = ex.rhyme.replace(/<\/?b>/g, "").split(/<br\s*\/?>/i).map(x => x.trim()).filter(Boolean);
+        const hl = (ex.rhymeHl || []).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        const mark = t => hl.length ? t.replace(new RegExp("(" + hl.join("|") + ")", "gi"), "<b>$1</b>") : t;
+        const plainTxt = lines.map(l => l.replace(/<[^>]*>/g, "")).join(" ");
+        const body = el("div", { class: "grbody" });
+        for (let i = 0; i < lines.length; i += 2) body.append(el("p", { html: lines.slice(i, i + 2).map(mark).join("<br>") }));
+        box.append(el("div", { class: "grhyme" }, el("div", { class: "grtop" }, el("span", { class: "gi" }, "🎵"), el("span", null, "Rhyme"), sayBtn(plainTxt)), body));
+      }
+      r.body.append(box);
+      return;
+    }
+    const box = el("div", { class: "gcards" });
     (ex.cards || []).forEach(c => box.append(el("div", { class: "gcard" }, c.title ? el("h4", null, c.title) : null,
       el("ul", null, (c.lines || []).map(l => el("li", { html: l }))))));
     r.body.append(box);
@@ -1813,12 +1967,13 @@ const RENDER = {
   },
 
   /* --- 🔊 dźwięki (Sound Bank): groups: [{ sym: "ʊ", key: "bull", img, words: ["book", …] }] – klik = odsłuchanie --- */
+  /* sounds: groups [{ sym, key, img, words }]; litery dźwięku w słowach i w key zaznaczasz gwiazdkami: "b*oo*k" (różowe podświetlenie); 🔊 przy słowach */
   sounds(r){
     const ex = r.ex, box = el("div", { class: "sgroups" });
     (ex.groups || []).forEach(g => {
-      const head = el("div", { class: "shead" }, g.img ? el("img", { src: IMAGES[g.img] || g.img, alt: "", draggable: "false" }) : null,
-        el("span", { class: "sym" }, g.sym), sayBtn(g.key), el("b", null, g.key));
-      const ws = el("div", { class: "swords" }, (g.words || []).map(w => el("span", { class: "sw" }, sayBtn(w), w)));
+      const head = el("div", { class: "shead" }, g.img ? picEl(g.img, "", true) : null,
+        el("div", { class: "skey" }, el("div", { class: "sk" }, sayBtn(plainHl(g.key)), el("b", null, hlNode(g.key)), el("span", { class: "sym ipa" }, g.sym))));
+      const ws = el("div", { class: "swords" }, (g.words || []).map(w => el("span", { class: "sw" }, sayBtn(plainHl(w)), el("span", null, hlNode(w)))));
       box.append(el("div", { class: "sgroup" }, head, ws));
     });
     r.body.append(box);
@@ -1826,21 +1981,45 @@ const RENDER = {
 
   /* --- 📇 Vocabulary Bank: items: [{ en, ipa, pl, img }], speak (domyślnie tak) --- */
   vocabbank(r){
-    const ex = r.ex, ul = el("ul", { class: "vbank noselect" });
+    const ex = r.ex, ul = el("ul", { class: "vbank noselect", style: "--cols:" + (ex.cols || 3) });
     ex.items.forEach(it => {
-      const li = el("li", null, it.img ? el("img", { src: IMAGES[it.img] || it.img, alt: "", draggable: "false" }) : null,
-        ex.speak === false ? null : sayBtn(it.en), el("span", { class: "en" }, it.en),
-        it.ipa ? el("span", { class: "ipa" }, "/" + it.ipa + "/") : null, el("span", { class: "pl" }, it.pl || ""));
-      li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
+      const li = el("li", null, it.img ? picEl(it.img, it.en) : null,
+        el("div", { class: "vtx" }, el("div", { class: "vw" }, ex.speak === false ? null : sayBtn(it.en), el("span", { class: "en" }, it.en)),
+          it.ipa ? el("div", { class: "ipa" }, "/" + it.ipa + "/") : null, el("div", { class: "pl" }, it.pl || "")));
+      li.addEventListener("click", () => { if (covered(ul)) li.classList.toggle("peek"); else if (ul.classList.contains("phrases") && ex.speak) speak(li.querySelector(".en").textContent); });
       ul.append(li);
     });
-    const btn = el("button", { class: "btn", type: "button" }, "Cover English");
-    btn.addEventListener("click", () => {
-      const c = ul.classList.toggle("covered");
-      ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
-      btn.textContent = c ? "Show English" : "Cover English";
-    });
-    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, btn), ul);
+    coverToggle(r, ul); r.body.append(ul);
+  },
+
+  /* --- 🖼 zakryj słowa i nazwij czynności ze zdjęć: items: [{ img, en }] lub [[img, en]]; tryby: jedno zdjęcie po kolei / wszystkie --- */
+  photosay(r){
+    const ex = r.ex, items = (ex.items || []).map(it => Array.isArray(it) ? { img: it[0], en: it[1] } : it);
+    let mode = "one", i = 0, shown = false; const seen = new Set();
+    const stage = el("div", { class: "psstage" }), grid = el("div", { class: "psgrid", style: "--cols:" + (ex.cols || 6) }), cnt = el("span", { class: "score" });
+    const bOne = el("button", { class: "btn small", type: "button" }, "One photo at a time"), bAll = el("button", { class: "btn small ghost", type: "button" }, "All photos");
+    const bShow = el("button", { class: "btn", type: "button" }, "Show answer"), bNext = el("button", { class: "btn ghost", type: "button" }, "Next photo →"), bRand = el("button", { class: "btn ghost", type: "button" }, "🎲 Random");
+    const bAns = el("button", { class: "btn", type: "button" }, "Show all answers");
+    const cards = items.map((it, k) => { const c = el("figure", { class: "pscard" }, picEl(it.img, ""), el("figcaption", null, sayBtn(it.en), el("span", { class: "en" }, it.en))); c.addEventListener("click", () => c.classList.toggle("on")); return c; });
+    grid.append(...cards);
+    const paint = () => {
+      bOne.classList.toggle("ghost", mode !== "one"); bAll.classList.toggle("ghost", mode !== "all");
+      stage.hidden = mode !== "one"; grid.hidden = mode !== "all"; bShow.hidden = bNext.hidden = bRand.hidden = mode !== "one"; bAns.hidden = mode !== "all";
+      if (mode === "one"){
+        stage.innerHTML = ""; const it = items[i];
+        stage.append(el("figure", { class: "pscard big" + (shown ? " on" : "") }, picEl(it.img, ""), el("figcaption", null, sayBtn(it.en), el("span", { class: "en" }, it.en))));
+        bShow.textContent = shown ? "Hide answer" : "Show answer"; cnt.textContent = "Photo " + (i + 1) + " of " + items.length;
+      } else cnt.textContent = "Click a photo to see the word";
+    };
+    const go = d => { i = (i + d + items.length) % items.length; shown = false; paint(); };
+    bOne.addEventListener("click", () => { mode = "one"; paint(); }); bAll.addEventListener("click", () => { mode = "all"; paint(); });
+    bShow.addEventListener("click", () => { shown = !shown; paint(); });
+    bNext.addEventListener("click", () => go(1));
+    bRand.addEventListener("click", () => { seen.add(i); let pool = items.map((_, k) => k).filter(k => !seen.has(k)); if (!pool.length){ seen.clear(); pool = items.map((_, k) => k).filter(k => k !== i); } i = pool[Math.floor(Math.random() * pool.length)]; shown = false; paint(); });
+    bAns.addEventListener("click", () => { const on = cards.some(c => !c.classList.contains("on")); cards.forEach(c => c.classList.toggle("on", on)); bAns.textContent = on ? "Hide all answers" : "Show all answers"; });
+    r.body.append(el("div", { class: "controls", style: "margin:0 0 12px" }, bOne, bAll), stage, grid, el("div", { class: "controls" }, bShow, bNext, bRand, bAns, cnt), el("p", { class: "hint fckeys" }, "Keys: Space = show answer · → next photo · ← back"));
+    KEY_BOXES.push({ box: r.sec, key: k => { if (mode !== "one") return false; if (k === " " || k === "Space"){ shown = !shown; paint(); return true; } if (k === "ArrowRight"){ go(1); return true; } if (k === "ArrowLeft"){ go(-1); return true; } return false; } });
+    paint();
   },
 
   build(r){
@@ -1925,18 +2104,19 @@ const RENDER = {
         holder.append(el("div", { class: "lock" }, "🔒 First put the dialogue in order in exercise " + REG[src.id].num + "."));
         return;
       }
-      const bar = el("div", { class: "roles" });
-      const mk = (label, val) => { const b = el("button", { class: "btn ghost small", type: "button", "aria-pressed": String(hidden === val) }, label);
+      const bar = el("div", { class: "seg rolesseg", role: "group", "aria-label": "Show or hide a role" });
+      const mk = (label, val) => { const b = el("button", { type: "button", "aria-pressed": String(hidden === val) }, label);
         b.addEventListener("click", () => { hidden = val; draw(); }); return b; };
-      bar.append(mk("Show all", null), ...roles.map(ro => mk("Hide: " + ro, ro)));
+      bar.append(mk("Show all", null), ...roles.map(ro => mk("Hide " + ro, ro)));
       const ul = el("ul", { class: "dlg noselect" });
       src.lines.forEach(([who, txt]) => {
         const line = el("span", { class: "line", html: free ? txt : null }, free ? null : txt);   /* w trybie free tekst może mieć <b>, <u> (akcenty) */
-        const li = el("li", { class: who === hidden ? "hid" : "" }, el("span", { class: "who" }, who + ":"), line);
+        const ri = roles.indexOf(who), initials = who.length <= 2 ? who : who.charAt(0).toUpperCase();
+        const li = el("li", { class: (who === hidden ? "hid " : "") + "r" + (ri % 2) }, el("span", { class: "who", title: who }, initials), line);
         line.addEventListener("click", () => { if (who === hidden) li.classList.toggle("hid"); });
         ul.append(li);
       });
-      holder.append(bar, ul);
+      holder.append(el("div", { style: "margin:0 0 12px" }, bar), ul);
     }
     RENDERED_ROLEPLAY.push(draw); draw();
   },
@@ -1967,35 +2147,34 @@ const RENDER = {
     if (!decks.length) return;
     let di = 0, dir = "pl", queue = [], cur = null, flipped = false, known = 0, review = new Set(), hist = [];
     const bar = el("div", { class: "roles fcbar" });
-    const deckBtns = decks.length > 1 ? decks.map((d, i) => { const b = el("button", { class: "btn ghost small", type: "button" }, d.name + " (" + d.cards.length + ")"); b.addEventListener("click", () => { di = i; start(); }); return b; }) : [];
-    const bPL = el("button", { class: "btn ghost small", type: "button" }, "Polski → English");
-    const bEN = el("button", { class: "btn ghost small", type: "button" }, "English → Polski");
+    const deckBtns = decks.length > 1 ? decks.map((d, i) => { const b = el("button", { type: "button" }, d.name + " (" + d.cards.length + ")"); b.addEventListener("click", () => { di = i; start(); }); return b; }) : [];
+    const bPL = el("button", { type: "button", title: "Polish on the front: say the English" }, "PL → EN");
+    const bEN = el("button", { type: "button", title: "English on the front: say the meaning" }, "EN → PL");
     bPL.addEventListener("click", () => { dir = "pl"; start(); });
     bEN.addEventListener("click", () => { dir = "en"; start(); });
-    if (deckBtns.length) bar.append(...deckBtns, el("span", { class: "fcsep" }));
-    bar.append(bPL, bEN);
+    if (deckBtns.length) bar.append(el("div", { class: "seg", role: "group", "aria-label": "Deck" }, ...deckBtns));
+    bar.append(el("div", { class: "seg", role: "group", "aria-label": "Direction" }, bPL, bEN));
     /* 🔊 Auto-read: czyta angielską stronę, gdy tylko jest widoczna (zapamiętane w przeglądarce) */
     let autoSay = false; try { autoSay = localStorage.getItem("fcAutoSay") === "1"; } catch (e) {}
-    const autoCb = el("input", { type: "checkbox" }); autoCb.checked = autoSay;
-    autoCb.addEventListener("change", () => { autoSay = autoCb.checked; try { localStorage.setItem("fcAutoSay", autoSay ? "1" : "0"); } catch (e) {} if (autoSay && cur != null && (dir === "en" || flipped)) speak(D()[cur].say || D()[cur].en); });
-    bar.append(el("span", { class: "fcsep" }), el("label", { class: "fcauto" }, autoCb, " 🔊 Read aloud"));
+    const spkSvg = on => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke="none"/>' + (on ? '<path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + '</svg>';
+    const autoCb = el("button", { class: "fcspk", type: "button", title: "Read the English side aloud automatically", "aria-label": "Read aloud automatically", "aria-pressed": String(autoSay), html: spkSvg(autoSay) });
+    autoCb.addEventListener("click", () => { autoSay = !autoSay; autoCb.setAttribute("aria-pressed", String(autoSay)); autoCb.innerHTML = spkSvg(autoSay); try { localStorage.setItem("fcAutoSay", autoSay ? "1" : "0"); } catch (e) {} if (autoSay && cur != null && (dir === "en" || flipped)) speak(D()[cur].say || D()[cur].en); });
     const autoRead = () => { if (autoSay && cur != null) speak(D()[cur].say || D()[cur].en); };
     const prog = el("div", { class: "scprog" }, el("span"));
     const count = el("div", { class: "sccount" });
     const front = el("div", { class: "fcf" }), back = el("div", { class: "fcb" });
     const inner = el("div", { class: "fcin" }, front, back);
     const card = el("div", { class: "fccard noselect", tabindex: "0", role: "button", "aria-label": "Flip the card" }, inner);
-    const flipB = el("button", { class: "btn", type: "button" }, "↻ Flip");
+    const flipB = el("button", { class: "btn fcflip", type: "button" }, "↻ Flip");
     const yes = el("button", { class: "btn ok", type: "button" }, TEACHER_MODE ? "👍 Most know it" : "✓ I knew it");
     const no = el("button", { class: "btn no", type: "button" }, TEACHER_MODE ? "👎 Most don't know it" : "✗ Not yet");
-    const again = el("button", { class: "btn ghost", type: "button" }, "Start again");
-    const onlyNo = el("button", { class: "btn ghost", type: "button" }, "Practise the “not yet” cards");
+    const again = el("button", { class: "btn ghost small fcagain", type: "button" }, "↺ Start again");
     const endBox = el("div", { class: "fcend" });
-    const prevB = el("button", { class: "btn ghost", type: "button", title: "Previous card (←)" }, "← Back");
-    const listB = TEACHER_MODE ? el("button", { class: "btn ghost", type: "button", "aria-pressed": "false" }, "☰ Show all cards") : null;
+    const prevB = el("button", { class: "btn ghost fcback", type: "button", title: "Previous card (←)", "aria-label": "Previous card" }, "←");
+    const listB = TEACHER_MODE ? el("button", { class: "btn ghost small", type: "button", "aria-pressed": "false" }, "☰ Show all cards") : null;
     const listBox = el("div", { class: "fclist" }); listBox.hidden = true;
     const keysHint = el("p", { class: "hint fckeys" }, TEACHER_MODE ? "Keys: Space = flip · → most know it · ↑ most don't know it · ← back" : "Keys: Space = flip · → I knew it · ↑ not yet · ← back");
-    const ssB = el("button", { class: "btn ghost", type: "button" }, "▶ Slideshow");
+    const ssB = el("button", { class: "btn ghost small", type: "button" }, "▶ Slideshow");
     const ssSp = el("select", { class: "pasel fcspeed", "aria-label": "Slideshow speed" }, [["1500", "fast"], ["3000", "normal"], ["5000", "slow"]].map(([v, l]) => el("option", { value: v }, "speed: " + l)));
     ssSp.value = "3000";
     let ss = null;
@@ -2003,7 +2182,8 @@ const RENDER = {
     const ssStep = () => { if (!document.body.contains(card)) return ssStop(); if (cur == null){ start(); return; } if (!flipped) flip(); else { queue.push(cur); next(); } };
     ssB.addEventListener("click", () => { if (ss){ ssStop(); return; } ssB.textContent = "⏸ Stop"; ssStep(); ss = setInterval(ssStep, +ssSp.value); });
     ssSp.addEventListener("change", () => { if (ss){ clearInterval(ss); ss = setInterval(ssStep, +ssSp.value); } });
-    const wrapFc = el("div", { class: "fc" }, bar, prog, count, card, endBox, el("div", { class: "controls" }, prevB, flipB, yes, no, onlyNo, again, listB), el("div", { class: "controls fcss" }, ssB, ssSp), keysHint, listBox);
+    const more = el("details", { class: "fcmore" }, el("summary", null, "More"), el("div", { class: "controls fcss" }, ssB, ssSp, listB));
+    const wrapFc = el("div", { class: "fc" }, bar, prog, el("div", { class: "fcmeta" }, count, autoCb, again), card, endBox, el("div", { class: "fcacts" }, prevB, flipB, no, yes), more, keysHint, listBox);
     r.body.append(wrapFc);
     function drawList(){
       listBox.innerHTML = "";
@@ -2037,26 +2217,28 @@ const RENDER = {
       unflip(); endBox.innerHTML = ""; endBox.hidden = true;
       const total = r.fcTotal;
       prog.firstChild.style.width = (known / total * 100) + "%";
-      count.textContent = TEACHER_MODE ? "Cards left: " + queue.length : "I know: " + known + " / " + total + (queue.length ? "   ·   left: " + queue.length : "");
+      count.textContent = TEACHER_MODE ? "Cards left: " + queue.length : known + " / " + total + " known" + (queue.length ? " · " + queue.length + " left" : "");
       if (!queue.length){
         cur = null; card.hidden = true; endBox.hidden = false;
         flipB.hidden = yes.hidden = no.hidden = true; again.hidden = false;
-        onlyNo.hidden = TEACHER_MODE || !review.size;
         if (TEACHER_MODE){
           endBox.append(el("div", { class: "scq" }, "✅ Done!"));
           if (review.size) endBox.append(el("p", null, el("b", null, "Review next lesson: "), [...review].map(i => D()[i].en).join(", ")));
           else endBox.append(el("p", null, "Most of the class knew every card."));
-        } else endBox.append(el("div", { class: "scq" }, review.size ? "👏 Good work! Practise the “not yet” cards once more." : "🎉 Great! You know all the cards."));
+        } else {
+          endBox.append(el("div", { class: "scq" }, review.size ? "👏 Good work! You knew " + (r.fcTotal - review.size) + " of " + r.fcTotal + " the first time." : "🎉 Great! You knew all " + r.fcTotal + " the first time."));
+        }
         return;
       }
       card.hidden = false; cur = queue.shift(); paintCard(D()[cur]); if (dir === "en") autoRead();
-      flipB.hidden = false; yes.hidden = no.hidden = true; again.hidden = false; onlyNo.hidden = true;
+      flipB.hidden = false; yes.hidden = no.hidden = true; again.hidden = false;
       prevB.hidden = !hist.length;
     }
     function flip(){
       if (cur == null) return;
       flipped = !flipped; card.classList.toggle("flip", flipped);
-      if (flipped){ yes.hidden = no.hidden = false; if (dir === "pl") autoRead(); }
+      yes.hidden = no.hidden = !flipped; flipB.hidden = flipped;   /* po obróceniu: dwa duże przyciski oceny zamiast „Flip” */
+      if (flipped && dir === "pl") autoRead();
     }
     card.addEventListener("click", ev => { if (ev.target.closest(".say")) return; flip(); });
     card.addEventListener("keydown", ev => {
@@ -2095,7 +2277,9 @@ const RENDER = {
       return false;
     } });
     again.addEventListener("click", () => start());
-    onlyNo.addEventListener("click", () => start([...review]));
+    /* po kliknięciu przycisku fokus wraca na kartę, żeby klawiatura (spacja, strzałki) działała od razu */
+    const refocus = () => { try { card.focus({ preventScroll: true }); } catch (e) {} };
+    [bar, wrapFc.querySelector(".fcmeta"), wrapFc.querySelector(".fcacts"), more].forEach(box => box.addEventListener("click", () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === "BUTTON" && box.contains(a)) refocus(); }, 0)));
     start();
   },
 
@@ -2135,6 +2319,7 @@ const RENDER = {
     });
     const secs = [...new Set(lis.map(l => l.dataset.sec).filter(Boolean))];
     let only = "", asked = new Set(), cur = -1;
+    const stage = el("div", { class: "tstage", "aria-live": "polite" }, "🎲 Press “Next question”");
     const nextQ = () => {
       const ok = i => !only || lis[i].dataset.sec === only;
       let pool = [...lis.keys()].filter(i => ok(i) && !asked.has(i));
@@ -2142,6 +2327,8 @@ const RENDER = {
       if (!pool.length) return;
       cur = pool[Math.floor(Math.random() * pool.length)]; asked.add(cur);
       lis.forEach(l => l.classList.remove("cur")); lis[cur].classList.add("cur", "asked");
+      stage.innerHTML = ""; stage.classList.add("on"); stage.append(el("span", { class: "tsn" }, "Question " + asked.size + " / " + [...lis.keys()].filter(ok).length), el("div", { class: "tsq", html: lis[cur].querySelector(".tq").innerHTML }));
+      const ans = lis[cur].querySelector(".ttbody"); if (ans) stage.append(el("details", { class: "tt sub tans noselect" }, el("summary", null, "example answer"), el("div", { class: "ttbody", html: ans.innerHTML })));
     };
     const ctr = el("div", { class: "controls" });
     if (secs.length > 1){
@@ -2151,9 +2338,11 @@ const RENDER = {
     }
     const bN = el("button", { class: "btn", type: "button" }, "🎲 Next question"); bN.addEventListener("click", nextQ);
     const bR = el("button", { class: "btn ghost", type: "button" }, "↺ Reset");
-    bR.addEventListener("click", () => { asked.clear(); cur = -1; lis.forEach(l => l.classList.remove("asked", "cur")); });
+    bR.addEventListener("click", () => { asked.clear(); cur = -1; lis.forEach(l => l.classList.remove("asked", "cur")); stage.classList.remove("on"); stage.textContent = "🎲 Press “Next question”"; });
     ctr.append(bN, bR);
-    r.body.append(ol, ctr, el("p", { class: "hint fckeys" }, "Key: → next question (random, not in order)"));
+    const all = el("details", { class: "tt sub tall" }, el("summary", null, "All questions (" + lis.length + ")"), ol);
+    if (lis.length <= 4) all.open = true;
+    r.body.append(el("div", { class: "tdeck" }, stage, ctr), all, el("p", { class: "hint fckeys" }, "Key: → next question (random, not in order)"));
     KEY_BOXES.push({ box: r.sec, key: k => { if (k === "ArrowRight"){ nextQ(); return true; } return false; } });
   },
 
@@ -2757,6 +2946,7 @@ let navEl = null;
 function updateNav(){
   if (!navEl) return;
   navEl.querySelectorAll("a[data-id]").forEach(a => a.classList.toggle("done", !!S.kw[a.dataset.id]));
+  navEl.querySelectorAll("a[data-ids]").forEach(a => { const ids = a.dataset.ids.split(",").filter(Boolean); a.classList.toggle("done", ids.length > 0 && ids.every(i => S.kw[i])); });
 }
 let sumBox;
 function renderSummary(){
@@ -2812,6 +3002,12 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
   const B = document.body;
   if (TEACHER_MODE) B.classList.add("teacher");
   const header = el("header", { class: "topbar" }, el("nav", { id: "nav", "aria-label": "Exercises" }));
+  { const mq = matchMedia("(prefers-color-scheme: dark)"); let saved = ""; try { saved = localStorage.getItem("theme") || ""; } catch (e) {}
+    const apply = () => { const d = saved ? saved === "dark" : mq.matches; document.documentElement.dataset.theme = d ? "dark" : "light"; tb.textContent = d ? "☀️" : "🌙"; tb.title = d ? "Light mode" : "Dark mode"; tb.setAttribute("aria-label", tb.title); };
+    const tb = el("button", { class: "themebtn noselect", type: "button" });
+    tb.addEventListener("click", () => { saved = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", saved); } catch (e) {} apply(); });
+    if (mq.addEventListener) mq.addEventListener("change", () => { if (!saved) apply(); });
+    header.append(tb); apply(); }
   const hero = el("div", { class: "hero" });
   hero.innerHTML = PAGE.hero || '<svg viewBox="0 0 120 110" aria-hidden="true"><circle cx="60" cy="55" r="40" fill="#F2C94C"/></svg>';
   const sub = PAGE.hub ? (PAGE.description || "") : TEACHER_MODE
@@ -2829,9 +3025,13 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
     B.append(teacherTools());
   }
   let num = 0, curG = null;
+  /* uczeń: przy długiej lekcji pasek nawigacji pokazuje rozdziały (nagłówki grup), nie każde ćwiczenie; opcja PAGE.nav = "exercises" / "chapters" wymusza tryb */
+  const CHAP = !TEACHER_MODE && PAGE.nav !== "exercises" && (PAGE.nav === "chapters" || (EXERCISES.filter(e => e.group).length >= 3 && EXERCISES.filter(e => !e.group).length >= 12));
+  const chapters = []; let curC = null;
   EXERCISES.forEach(ex => {
     if (ex.group){
       const g = el("h2", { class: "group" + (ex.coll ? " gcoll" : "") }, ex.group); if (ex.desc) g.dataset.desc = ex.desc; main.append(g);
+      if (CHAP){ g.id = "grp-" + chapters.length; curC = { id: g.id, title: ex.nav || ex.group, ids: [] }; chapters.push(curC); }
       if (ex.coll){
         curG = { h: g, secs: [], open: !!ex.open }; const G = curG; if (ex.open) g.classList.add("open");
         g.setAttribute("role", "button"); g.tabIndex = 0;
@@ -2842,18 +3042,39 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
     }
     /* nauczyciel: numer z książki (page: "SB p. 25, ex. 4" → 4); bez numeru w książce (Quick check, Useful!, gry) = bez numeru */
     let r, label = "";
-    if (TEACHER_MODE){ const m = String(ex.page || "").match(/ex\.\s*(\d+)/); label = m ? m[1] : ""; }
+    if (TEACHER_MODE){ const m = String(ex.page || "").match(/ex\.\s*(\d+[a-z]?)(?![a-z])/i); label = m ? m[1] : ""; }
     else { const plain = ex.plain || PLAIN_TYPES.includes(ex.type); if (!plain){ num++; label = String(num); } }
     r = makeCard(ex, label);
     main.append(r.sec);
     if (curG){ curG.secs.push(r.sec); if (!curG.open) r.sec.classList.add("ghide"); r.sec._g = curG; }
+    if (CHAP && !curC && ex.type !== "note"){ curC = { id: "ex-" + ex.id, title: ex.title, ids: [] }; chapters.push(curC); }
+    if (CHAP){ if (ex.type === "note") r.sec.querySelector(".ex-head").remove(); else if (ex.kw && curC) curC.ids.push(ex.id); return; }
     if (ex.type === "video") return;
     if (ex.type === "note"){ r.sec.querySelector(".ex-head").remove(); navEl.append(el("a", { href: "#ex-" + ex.id }, ex.title || "Info")); return; }
     navEl.append(el("a", { href: "#ex-" + ex.id, "data-id": ex.id }, ex.type === "reading" ? "Text: " + ex.title : label ? label + ". " + ex.title : ex.title));
   });
+  chapters.forEach(c => { if (c.title) navEl.append(el("a", { href: "#" + c.id, "data-ids": c.ids.join(",") }, c.title)); });
   const setNavH = () => { const tb = document.querySelector(".topbar"); if (tb) document.documentElement.style.setProperty("--navh", tb.offsetHeight + "px"); };
   setNavH(); addEventListener("resize", setNavH);
+  /* narzędzia nauczyciela (All / Tools / Hide…) na telefonie chowają się przy przewijaniu w dół i wracają przy przewijaniu w górę, żeby nie zasłaniały przycisków ćwiczeń */
+  { let ly = scrollY; addEventListener("scroll", () => { const tt = document.querySelector(".ttools"), y = scrollY; if (tt) tt.classList.toggle("away", innerWidth <= 600 && y > ly && y > 120); ly = y; }, { passive: true }); }
   Object.values(REG).forEach(r => { RENDER[r.ex.type](r); if (TEACHER_MODE){ if (r.sec._left) r.body.querySelectorAll(":scope > .media").forEach(m => { if (m.querySelector("iframe.audio, audio")) r.sec._left.append(m); }); if (r.sec._mr){ r.body.querySelectorAll(":scope > .media").forEach(m => { if (m.querySelector("iframe.audio, audio")) r.sec._mr.append(m); }); r.sec.querySelector(".metarow").classList.toggle("solo", !r.sec._mr.children.length); } bankDnD(r.sec); gameReset(r); } });
+  /* zdjęcia o zbyt małej rozdzielczości: jeśli „cover” rozciąga obraz ponad 1,3×, pokaż go w naturalnych proporcjach (bez rozmycia i kadrowania), przy górze kolumny */
+  const soften = img => { const k = Math.max(img.clientWidth / (img.naturalWidth || 1), img.clientHeight / (img.naturalHeight || 1));
+    if (img.naturalWidth && k > 1.3 && /cover/.test(getComputedStyle(img).objectFit)){ img.classList.add("lowres"); const f = img.closest("figure"); if (f) f.classList.add("lowres"); } };
+  document.querySelectorAll(".ppic img").forEach(img => { if (img.complete) soften(img); else img.addEventListener("load", () => soften(img)); });
+  /* symbole fonetyczne w tekście (/ʊ/, /uː/): osobna czcionka, bez kursywy, także w przyciskach wyboru */
+  const IPA_RE = /\/[^\s\/<>]*[\u0250-\u02FF\u0370-\u03FF][^\s\/<>]*\//g;
+  const ipaWalk = root => {
+    if (!root || root.nodeType !== 1 || root.closest("input,textarea,script,style")) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentNode && !n.parentNode.classList.contains("ipa") && !/^(INPUT|TEXTAREA|SCRIPT|STYLE)$/.test(n.parentNode.tagName) && /\/[^\s\/<>]*[\u0250-\u02FF\u0370-\u03FF]/.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => { const t = n.nodeValue, f = document.createDocumentFragment(); let last = 0, m; IPA_RE.lastIndex = 0;
+      while ((m = IPA_RE.exec(t))){ f.append(t.slice(last, m.index)); f.append(el("span", { class: "ipa" }, m[0])); last = m.index + m[0].length; }
+      if (last){ f.append(t.slice(last)); n.replaceWith(f); } });
+  };
+  ipaWalk(main);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => ipaWalk(n.nodeType === 1 ? n : null)))).observe(main, { childList: true, subtree: true });
   if (PAGE.hub) hubDashboard(main, header);
   navEl.addEventListener("click", e => {
     const a = e.target.closest("a[href^='#ex-']"); if (!a) return;
