@@ -1248,6 +1248,7 @@ const RENDER = {
   email(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     if (ex.media) r.body.append(mediaBlock(ex.media));
+    if (ex.bank) r.body.append(el("div", { class: "bank noselect" }, ex.bank.map(b => el("span", null, b))));
     const body = el("div", { class: "body noselect" }); const fields = [];
     ex.text.split("\n").forEach(line => {
       const p = el("div");
@@ -1331,6 +1332,7 @@ const RENDER = {
 
   pick(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
+    if (ex.media) r.body.append(mediaBlock(ex.media));
     const single = ex.items.length === 1; r.single = single;   /* jedno pytanie: bez numeru, duże równe przyciski wyboru */
     const ol = el("ol", { class: "items pick noselect" + (single ? " single" : "") }); const groups = [];
     let g = 0;
@@ -1340,7 +1342,7 @@ const RENDER = {
         const m = part.match(/^\[(.+)\]$/);
         if (!m){ if (single && !part.trim().replace(/[.!?]/g, "")) return; li.append(single ? el("span", { class: "stem" }, part.trim()) : part); return; }
         const gi = g++; const opts = m[1].split("|");
-        const wrap = el("span", { class: "pg" });
+        const wrap = el("span", { class: "pg" + (opts.some(o => o.length > 26) || opts.join("").length > 36 ? " long" : "") });   /* długie odpowiedzi (A/B/C jak w egzaminie): jedna pod drugą, zawijane */
         const btns = opts.map((o, oi) => {
           const b = el("button", { type: "button", "aria-pressed": "false" }, o);
           b.addEventListener("click", () => { s.v[gi] = oi; save(); wrap.classList.remove("st-ok", "st-bad"); paint(); });
@@ -1866,6 +1868,23 @@ const RENDER = {
         new MutationObserver(sync).observe(f, { attributes: true, attributeFilter: ["class"] });
       });
       sync(); r.syncPick = sync;
+    }
+    if (ex.picChoice){   /* picChoice: [{n: nr luki, img: "klucz", tall: true}] = zdjęcia w siatce, wybór słowa przyciskami tuż pod zdjęciem (lista luki jest ukryta) */
+      const grid = el("div", { class: "pcg" }), pcs = []; if (ex.picCols) grid.style.gridTemplateColumns = "repeat(" + ex.picCols + ",1fr)";
+      ex.picChoice.forEach(c => {
+        const ff = fields.find(x => x[1] === c.n); if (!ff) return; const f = ff[0], ch = ex.choices && ex.choices[c.n] || [];
+        const row = f.parentElement; if (row && row !== box) row.style.display = "none";
+        const bs = ch.map(o => { const b = el("button", { type: "button", class: "pcbtn", "data-v": o }, o);
+          b.addEventListener("click", () => { f.value = f.value === o ? "" : o; setState(f, ""); f.dispatchEvent(new Event("input")); f.dispatchEvent(new Event("change")); sync(); }); return b; });
+        const fig = el("figure", { class: "pcc noselect" + (c.tall ? " tall" : "") }, el("div", { class: "pci" }, el("img", { src: IMAGES[c.img], alt: c.alt || "", draggable: "false" })), el("div", { class: "pcb", role: "group", "aria-label": "Picture " + c.n }, bs));
+        const ex2 = c.n2 && fields.find(x => x[1] === c.n2);   /* n2: druga luka (wpisywana) pod przyciskami, np. przeciwieństwo */
+        if (ex2){ const g = ex2[0], rg = g.parentElement; if (rg && rg !== box) rg.style.display = "none"; g.placeholder = c.ph || "opposite"; g.style.width = "100%"; fig.append(el("div", { class: "pco" }, g)); }
+        grid.append(fig); pcs.push([bs, f]);
+        f.addEventListener("input", () => sync()); f.addEventListener("change", () => sync());
+        new MutationObserver(() => sync()).observe(f, { attributes: true, attributeFilter: ["class"] });
+      });
+      function sync(){ pcs.forEach(([bs, f]) => bs.forEach(b => { const on = b.dataset.v === f.value; b.classList.toggle("on", on); b.classList.toggle("st-ok", on && f.classList.contains("st-ok")); b.classList.toggle("st-bad", on && f.classList.contains("st-bad")); })); }
+      box.prepend(grid); sync(); r.syncPick = r.syncPick || sync;
     }
     if (ex.align){   /* wiersz = etykieta + lista; etykiety w jednej kolumnie, listy równej szerokości */
       let lw = 0; const rows = [];

@@ -98,6 +98,19 @@ def main():
                 for sid, n, w, k in lowres:
                     if (sid, n) in seen_lr: continue
                     seen_lr.add((sid, n)); print(f"WARN  {name}: {sid}: image {n}px wide is enlarged x{k} (shown at {w}px): blurry, ask for a sharper picture or shrink it")
+
+                OVF = """() => { document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide')); document.querySelectorAll('details').forEach(d => d.open = true);
+                  const out = [];
+                  document.querySelectorAll('section.ex').forEach(s => { const sr = s.getBoundingClientRect(); if (!sr.width) return;
+                    const bad = [...s.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.right <= sr.right + 2) return false;
+                      for (let p = e.parentElement; p && p !== s; p = p.parentElement){ const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return false; }
+                      return getComputedStyle(e).position !== 'fixed'; });
+                    if (bad.length) out.push(s.id + ': <' + bad[0].tagName.toLowerCase() + (bad[0].className ? '.' + String(bad[0].className).split(' ')[0] : '') + '> sticks out of the card by ' + Math.round(bad[0].getBoundingClientRect().right - sr.right) + 'px'); });
+                  return out; }"""
+                for vw in (1300, 390):
+                    pg.set_viewport_size({"width": vw, "height": 900}); pg.wait_for_timeout(400)
+                    for o in pg.evaluate(OVF): problems.append(f"{name}: layout overflow at {vw}px: {o}")
+                pg.set_viewport_size({"width": 1300, "height": 900}); pg.wait_for_timeout(300)
                 res = pg.evaluate("""() => {
                   document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
                   const out = [];
