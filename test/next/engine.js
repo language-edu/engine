@@ -215,7 +215,9 @@ function makeCard(ex, num){
     plbox.classList.toggle("closed", plClosed); plb.setAttribute("aria-expanded", plClosed ? "false" : "true");
     sec.append(plbox);
   }
-  if (TEACHER_MODE) teacherBlocks(ex).forEach(b => sec.append(b));
+  /* pojedyncze pytanie wyboru: wskazówki nauczyciela pod zadaniem, nie nad nim (tipsAfter: true/false wymusza) */
+  const tipsLate = ex.tipsAfter != null ? ex.tipsAfter : (ex.type === "pick" && ex.items && ex.items.length === 1);
+  if (TEACHER_MODE && !tipsLate) teacherBlocks(ex).forEach(b => sec.append(b));
   /* pola dla ćwiczeń z książki: bookMedia (nagranie/film), pics (wycinki z książki), pre (tekst do przeczytania) */
   if (ex.bookMedia && !ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));   /* mediaAfter: true = zadanie na górze, film pod nim */
   const pics = ex.pics ? el("div", { class: "bkpics noselect" }, ex.pics.map(k => el("img", { src: IMAGES[k] || k, alt: "", draggable: "false" }))) : null;
@@ -241,6 +243,7 @@ function makeCard(ex, num){
     }
     if (pics && ex.side !== false) sec.append(el("div", { class: "bkrow" }, pics, body)); else sec.append(body);
   }
+  if (TEACHER_MODE && tipsLate) teacherBlocks(ex).forEach(b => sec.append(b));
   if (ex.bookMedia && ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
   const r = { ex, num, sec, body, shown: 0 };
   r.fb = el("div", { class: "fb", role: "status" });
@@ -341,8 +344,9 @@ function addControls(r, onCheck, onClear, extraBtns){
       r.revealed = true;
       r.score.textContent = Math.min(r.shown, sv.length) + " / " + sv.length + " shown";
     };
-    tbtns = [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(false) }, "👁 Show next"),
-             el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show all")];
+    tbtns = r.single ? [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show answer")]   /* jedno pytanie: bez „Show next” */
+      : [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(false) }, "👁 Show next"),
+         el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show all")];
   }
   const c = el("div", { class: "controls" },
     el("button", { class: "btn", onclick: onCheck }, "Check"),
@@ -1318,13 +1322,14 @@ const RENDER = {
 
   pick(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
-    const ol = el("ol", { class: "items pick noselect" }); const groups = [];
+    const single = ex.items.length === 1; r.single = single;   /* jedno pytanie: bez numeru, duże równe przyciski wyboru */
+    const ol = el("ol", { class: "items pick noselect" + (single ? " single" : "") }); const groups = [];
     let g = 0;
     ex.items.forEach(text => {
       const li = el("li");
       text.split(/(\[[^\]]+\])/).forEach(part => {
         const m = part.match(/^\[(.+)\]$/);
-        if (!m){ li.append(part); return; }
+        if (!m){ if (single && !part.trim().replace(/[.!?]/g, "")) return; li.append(single ? el("span", { class: "stem" }, part.trim()) : part); return; }
         const gi = g++; const opts = m[1].split("|");
         const wrap = el("span", { class: "pg" });
         const btns = opts.map((o, oi) => {
