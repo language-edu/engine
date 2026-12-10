@@ -889,8 +889,18 @@ function profileGrid(p){
     el("ul", { class: "prows" }, (c.rows || []).map(([ic, t]) => el("li", null, el("span", { class: "pfi" }, ic), el("span", { class: "pft" }, t)))))));
   return g;
 }
+/* przełącznik widoczności tłumaczeń: oba / tylko polski (zakryty angielski) / tylko angielski (zakryty polski); stoi w nagłówku po prawej */
+function coverToggle(r, ul){
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Show" });
+  const opts = [["", "EN + PL", "Show both"], ["covered", "PL", "Hide English: say the English word"], ["coverpl", "EN", "Hide Polish: say the meaning"]];
+  const bs = opts.map(([cls, label, tip]) => { const b = el("button", { type: "button", title: tip, "aria-pressed": cls === "" ? "true" : "false" }, label);
+    b.addEventListener("click", () => { ul.classList.remove("covered", "coverpl"); if (cls) ul.classList.add(cls); ul.querySelectorAll("li").forEach(li => li.classList.remove("peek")); bs.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); });
+    return b; });
+  seg.append(...bs); const head = r.sec.querySelector(".ex-head"); (head || r.body).append(seg);
+}
+function covered(ul){ return ul.classList.contains("covered") || ul.classList.contains("coverpl"); }
 function sayBtn(text){
-  const b = el("button", { class: "say", type: "button", "aria-label": "Listen: " + text, title: "Listen (British English)" }, "🔊");
+  const b = el("button", { class: "say", type: "button", "aria-label": "Listen: " + text, title: "Listen (British English)", html: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>' });
   b.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); speak(text); });
   b.addEventListener("keydown", ev => ev.stopPropagation());
   return b;
@@ -1868,17 +1878,11 @@ const RENDER = {
     const ul = el("ul", { class: "phrases noselect" });
     ex.items.forEach(([en, pl]) => {
       const li = el("li", null, ex.speak ? sayBtn(en) : null, el("div", { class: "ptx" }, el("span", { class: "en" }, en), el("span", { class: "pl" }, pl)));
-      li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
+      li.addEventListener("click", () => { if (covered(ul)) li.classList.toggle("peek"); else if (ul.classList.contains("phrases") && ex.speak) speak(li.querySelector(".en").textContent); });
       ul.append(li);
     });
     ul.style.setProperty("--r", Math.ceil(ex.items.length / 2));   /* dwie kolumny wypełniane kolumnami: bez samotnej karty w ostatnim rzędzie */
-    const btn = el("button", { class: "tgl", type: "button" }, "👁 Hide English");
-    btn.addEventListener("click", () => {
-      const c = ul.classList.toggle("covered");
-      ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
-      btn.textContent = c ? "👁 Show English" : "👁 Hide English";
-    });
-    r.body.append(el("div", { style: "margin:0 0 10px" }, btn), ul);
+    coverToggle(r, ul); r.body.append(ul);
   },
 
   /* --- 🧠 karta gramatyczna (bez sprawdzania): cards: [{ title, lines: ["HTML", …] }], note --- */
@@ -1971,16 +1975,10 @@ const RENDER = {
       const li = el("li", null, it.img ? picEl(it.img, it.en) : null,
         el("div", { class: "vtx" }, el("div", { class: "vw" }, ex.speak === false ? null : sayBtn(it.en), el("span", { class: "en" }, it.en)),
           it.ipa ? el("div", { class: "ipa" }, "/" + it.ipa + "/") : null, el("div", { class: "pl" }, it.pl || "")));
-      li.addEventListener("click", () => { if (ul.classList.contains("covered")) li.classList.toggle("peek"); });
+      li.addEventListener("click", () => { if (covered(ul)) li.classList.toggle("peek"); else if (ul.classList.contains("phrases") && ex.speak) speak(li.querySelector(".en").textContent); });
       ul.append(li);
     });
-    const btn = el("button", { class: "tgl", type: "button" }, "👁 Hide English");
-    btn.addEventListener("click", () => {
-      const c = ul.classList.toggle("covered");
-      ul.querySelectorAll("li").forEach(li => li.classList.remove("peek"));
-      btn.textContent = c ? "👁 Show English" : "👁 Hide English";
-    });
-    r.body.append(el("div", { style: "margin:0 0 10px" }, btn), ul);
+    coverToggle(r, ul); r.body.append(ul);
   },
 
   /* --- 🖼 zakryj słowa i nazwij czynności ze zdjęć: items: [{ img, en }] lub [[img, en]]; tryby: jedno zdjęcie po kolei / wszystkie --- */

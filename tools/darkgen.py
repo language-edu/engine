@@ -80,9 +80,9 @@ def gen(s):
             pre = ",".join(("html[data-theme=dark]" if x.strip() == ":root" else "html[data-theme=dark] " + x.strip()) for x in sel.split(","))
             res.append(pre + "{" + ";".join(ds) + "}\n")
     return res
-vars_ = """html[data-theme=dark]{color-scheme:dark;--paper:#0f1722;--card:#17212f;--ink:#e6ecf4;--muted:#9fb0c4;--line:#2f3d50;--blue:#2f6aa6;--blue-t:#8fbaf0;--blue-soft:#1d2d42;--roof-t:#f08a73;--ok:#5cc58a;--ok-bg:#16301f;--bad:#f07a6c;--bad-bg:#3a1f1d;--warn:#e8b34a;--warn-bg:#352a10}
+vars_ = """html[data-theme=dark]{color-scheme:dark;--paper:#0f1722;--card:#17212f;--ink:#e6ecf4;--muted:#b3c2d5;--line:#2f3d50;--blue:#2f6aa6;--blue-t:#8fbaf0;--blue-soft:#1d2d42;--roof-t:#f08a73;--ok:#5cc58a;--ok-bg:#16301f;--bad:#f07a6c;--bad-bg:#3a1f1d;--warn:#e8b34a;--warn-bg:#352a10}
 html[data-theme=dark] img:not(.keep){filter:brightness(.92)}
 html[data-theme=dark] input.gap,html[data-theme=dark] textarea,html[data-theme=dark] select{color:var(--ink)}
 """
-open(P, "w").write(src.rstrip() + "\n" + B + "\n" + vars_ + "".join(gen(css)) + "html[data-theme=dark]{--purple:#9b4fb0;--purple-bg:#2a1b30}\nhtml[data-theme=dark] .ex.extra .tag{background:#9b4fb0}\nhtml[data-theme=dark] .door{background:#263a55;color:#cfe1f8;box-shadow:inset 0 0 0 2px #3f5d86}\nhtml[data-theme=dark] .ex.extra .door{background:#3a2947;color:#ecd3f6;box-shadow:inset 0 0 0 2px #6d4a82}\n" + E + "\n")
+open(P, "w").write(src.rstrip() + "\n" + B + "\n" + vars_ + "".join(gen(css)) + "html[data-theme=dark]{--purple:#9b4fb0;--purple-bg:#2a1b30}\nhtml[data-theme=dark] .ex.extra .tag{background:#9b4fb0}\nhtml[data-theme=dark] .seg button[aria-pressed=true]{background:#2f6aa6}\nhtml[data-theme=dark] .say{color:var(--blue-t)}\nhtml[data-theme=dark] .door{background:#263a55;color:#cfe1f8;box-shadow:inset 0 0 0 2px #3f5d86}\nhtml[data-theme=dark] .ex.extra .door{background:#3a2947;color:#ecd3f6;box-shadow:inset 0 0 0 2px #6d4a82}\n" + E + "\n")
 print("ok", len("".join(gen(css))))
