@@ -440,7 +440,7 @@ body.proj .fc{max-width:760px}
 .fcacts{display:flex;gap:10px;margin-top:14px}
 .fcacts .btn{flex:1 1 0;padding:14px 12px;font-size:1.05em}
 .fcacts .fcback{flex:0 0 52px;padding:14px 0}
-.fcacts .fcflip,.fcacts .fconly{flex:1 1 100%}
+.fcacts .fcflip{flex:1 1 100%}
 .fcmore{margin-top:14px;font-size:14px}
 .fcmore summary{cursor:pointer;color:var(--muted);font-weight:700}
 .fcmore .controls{margin-top:8px}

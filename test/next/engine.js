@@ -2163,7 +2163,6 @@ const RENDER = {
     const yes = el("button", { class: "btn ok", type: "button" }, TEACHER_MODE ? "👍 Most know it" : "✓ I knew it");
     const no = el("button", { class: "btn no", type: "button" }, TEACHER_MODE ? "👎 Most don't know it" : "✗ Not yet");
     const again = el("button", { class: "btn ghost small fcagain", type: "button" }, "↺ Start again");
-    const onlyNo = el("button", { class: "btn fconly", type: "button" }, "Practise the “not yet” cards");
     const endBox = el("div", { class: "fcend" });
     const prevB = el("button", { class: "btn ghost fcback", type: "button", title: "Previous card (←)", "aria-label": "Previous card" }, "←");
     const listB = TEACHER_MODE ? el("button", { class: "btn ghost small", type: "button", "aria-pressed": "false" }, "☰ Show all cards") : null;
@@ -2178,7 +2177,7 @@ const RENDER = {
     ssB.addEventListener("click", () => { if (ss){ ssStop(); return; } ssB.textContent = "⏸ Stop"; ssStep(); ss = setInterval(ssStep, +ssSp.value); });
     ssSp.addEventListener("change", () => { if (ss){ clearInterval(ss); ss = setInterval(ssStep, +ssSp.value); } });
     const more = el("details", { class: "fcmore" }, el("summary", null, "More"), el("div", { class: "controls fcss" }, ssB, ssSp, listB));
-    const wrapFc = el("div", { class: "fc" }, bar, prog, el("div", { class: "fcmeta" }, count, autoCb, again), card, endBox, el("div", { class: "fcacts" }, prevB, flipB, no, yes, onlyNo), more, keysHint, listBox);
+    const wrapFc = el("div", { class: "fc" }, bar, prog, el("div", { class: "fcmeta" }, count, autoCb, again), card, endBox, el("div", { class: "fcacts" }, prevB, flipB, no, yes), more, keysHint, listBox);
     r.body.append(wrapFc);
     function drawList(){
       listBox.innerHTML = "";
@@ -2216,19 +2215,17 @@ const RENDER = {
       if (!queue.length){
         cur = null; card.hidden = true; endBox.hidden = false;
         flipB.hidden = yes.hidden = no.hidden = true; again.hidden = false;
-        onlyNo.hidden = TEACHER_MODE || !review.size;
         if (TEACHER_MODE){
           endBox.append(el("div", { class: "scq" }, "✅ Done!"));
           if (review.size) endBox.append(el("p", null, el("b", null, "Review next lesson: "), [...review].map(i => D()[i].en).join(", ")));
           else endBox.append(el("p", null, "Most of the class knew every card."));
         } else {
-          endBox.append(el("div", { class: "scq" }, review.size ? "👏 Good work! You knew " + (r.fcTotal - review.size) + " of " + r.fcTotal + " the first time." : "🎉 Great! You know all the cards."));
-          if (review.size) endBox.append(el("p", { class: "hint" }, "Not yet:"), el("div", { class: "fcchips" }, [...review].map(i => el("span", { class: "fcchip" }, D()[i].en))));
+          endBox.append(el("div", { class: "scq" }, review.size ? "👏 Good work! You knew " + (r.fcTotal - review.size) + " of " + r.fcTotal + " the first time." : "🎉 Great! You knew all " + r.fcTotal + " the first time."));
         }
         return;
       }
       card.hidden = false; cur = queue.shift(); paintCard(D()[cur]); if (dir === "en") autoRead();
-      flipB.hidden = false; yes.hidden = no.hidden = true; again.hidden = false; onlyNo.hidden = true;
+      flipB.hidden = false; yes.hidden = no.hidden = true; again.hidden = false;
       prevB.hidden = !hist.length;
     }
     function flip(){
@@ -2274,7 +2271,9 @@ const RENDER = {
       return false;
     } });
     again.addEventListener("click", () => start());
-    onlyNo.addEventListener("click", () => start([...review]));
+    /* po kliknięciu przycisku fokus wraca na kartę, żeby klawiatura (spacja, strzałki) działała od razu */
+    const refocus = () => { try { card.focus({ preventScroll: true }); } catch (e) {} };
+    [bar, wrapFc.querySelector(".fcmeta"), wrapFc.querySelector(".fcacts"), more].forEach(box => box.addEventListener("click", () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === "BUTTON" && box.contains(a)) refocus(); }, 0)));
     start();
   },
 
