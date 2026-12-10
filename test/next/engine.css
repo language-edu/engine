@@ -1022,6 +1022,21 @@ ol.items.aligned input.gap{width:100% !important}
 .say{background:transparent;color:var(--blue);border:1.5px solid transparent}
 .say:hover{background:var(--blue-soft)}
 .say svg{display:block;margin:auto}
+/* dialog: dymki naprzemiennie */
+.dlg{gap:12px!important}
+.dlg li,.dlg li:nth-child(odd){background:none!important;padding:0;display:flex;align-items:flex-end;gap:12px}
+.dlg li.r1{flex-direction:row-reverse}
+.dlg .who{flex:0 0 auto;min-width:0!important;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 15px "Baloo 2",sans-serif;background:var(--blue);color:#fff}
+.dlg li.r1 .who{background:#1d8a55}
+.dlg .line{position:relative;max-width:min(72%,580px);padding:10px 16px;border-radius:18px 18px 18px 4px;background:var(--blue-soft);line-height:1.45;font-size:17px}
+.dlg li.r1 .line{background:#e3f4ea;border-radius:18px 18px 4px 18px}
+.dlg .line::before{content:"";position:absolute;bottom:0;left:-7px;width:12px;height:14px;background:inherit;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.dlg li.r1 .line::before{left:auto;right:-7px;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dlg li.hid .line{color:transparent!important;background:transparent!important;border:2px dashed var(--line);padding:8px 14px;cursor:pointer;user-select:none}
+.dlg li.hid .line *{color:transparent!important}
+.dlg li.hid .line::before{display:none}
+.dlg li.hid .line::after{content:"• • •";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);letter-spacing:2px}
+@media (max-width:600px){.dlg .line{max-width:78%}}
 /* przełącznik motywu */
 .topbar .themebtn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;line-height:1;padding:0;display:grid;place-items:center}
 .topbar .themebtn:hover{background:rgba(255,255,255,.28)}
@@ -1221,11 +1236,17 @@ html[data-theme=dark] .tgl{background:#17212f}
 html[data-theme=dark] .tstage{background:#17212f}
 html[data-theme=dark] .tstage.on{border:2px solid var(--blue-t)}
 html[data-theme=dark] .say{color:var(--blue-t)}
+html[data-theme=dark] .dlg li.r1 .line{background:#243b2e}
 html[data-theme=dark]{--purple:#9b4fb0;--purple-bg:#2a1b30}
 html[data-theme=dark] .ex.extra .tag{background:#9b4fb0}
 html[data-theme=dark] .seg button[aria-pressed=true]{background:#2f6aa6}
 html[data-theme=dark] .say{color:var(--blue-t)}
 html[data-theme=dark] .skey .sym{background:#3a1d2b;color:#ff8fbd}
+html[data-theme=dark] .dlg li.r1 .who{background:#2e7d57}
+html[data-theme=dark] .dlg li.r1 .line{background:#1b3a2b}
+html[data-theme=dark] .dlg .who{background:#2f6aa6}
+html[data-theme=dark] .dlg .line{background:#1d2d42}
+html[data-theme=dark] .dlg li.hid .line{background:transparent!important}
 html[data-theme=dark] .door{background:#263a55;color:#cfe1f8;box-shadow:inset 0 0 0 2px #3f5d86}
 html[data-theme=dark] .ex.extra .door{background:#3a2947;color:#ecd3f6;box-shadow:inset 0 0 0 2px #6d4a82}
 /* ===== DARK END ===== */

@@ -2093,18 +2093,19 @@ const RENDER = {
         holder.append(el("div", { class: "lock" }, "🔒 First put the dialogue in order in exercise " + REG[src.id].num + "."));
         return;
       }
-      const bar = el("div", { class: "roles" });
-      const mk = (label, val) => { const b = el("button", { class: "btn ghost small", type: "button", "aria-pressed": String(hidden === val) }, label);
+      const bar = el("div", { class: "seg rolesseg", role: "group", "aria-label": "Show or hide a role" });
+      const mk = (label, val) => { const b = el("button", { type: "button", "aria-pressed": String(hidden === val) }, label);
         b.addEventListener("click", () => { hidden = val; draw(); }); return b; };
-      bar.append(mk("Show all", null), ...roles.map(ro => mk("Hide: " + ro, ro)));
+      bar.append(mk("Show all", null), ...roles.map(ro => mk("Hide " + ro, ro)));
       const ul = el("ul", { class: "dlg noselect" });
       src.lines.forEach(([who, txt]) => {
         const line = el("span", { class: "line", html: free ? txt : null }, free ? null : txt);   /* w trybie free tekst może mieć <b>, <u> (akcenty) */
-        const li = el("li", { class: who === hidden ? "hid" : "" }, el("span", { class: "who" }, who + ":"), line);
+        const ri = roles.indexOf(who), initials = who.length <= 2 ? who : who.charAt(0).toUpperCase();
+        const li = el("li", { class: (who === hidden ? "hid " : "") + "r" + (ri % 2) }, el("span", { class: "who", title: who }, initials), line);
         line.addEventListener("click", () => { if (who === hidden) li.classList.toggle("hid"); });
         ul.append(li);
       });
-      holder.append(bar, ul);
+      holder.append(el("div", { style: "margin:0 0 12px" }, bar), ul);
     }
     RENDERED_ROLEPLAY.push(draw); draw();
   },
