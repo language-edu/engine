@@ -1264,10 +1264,13 @@ const RENDER = {
       });
       body.append(p);
     });
-    r.body.append(el("div", { class: "email" }, el("div", { class: "bar" }, r.ex.bar || ""), body));
-    r.solvers = () => { const key = keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
+    /* head: [["Od","Tetiana"],["Do","Dziadek Radek"]] = nagłówek jak w programie pocztowym (etykieta + wartość w osobnych wierszach) */
+    const bar = el("div", { class: "bar" });
+    if (ex.head) ex.head.forEach(h => bar.append(el("div", { class: "hrow" }, el("span", { class: "hk" }, h[0] + ":"), el("span", { class: "hv" }, h[1])))); else bar.append(r.ex.bar || "");
+    r.body.append(el("div", { class: "email" + (ex.head ? " mail" : "") }, bar, body));
+    r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
     addControls(r, () => {
-      const key = keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
+      const key = ex.answers || keyFromConfig(ex.keyFrom); if (!key){ noKey(r); return; }
       gradeFields(r, fields.map(([f, n]) => [f, String(key[n - 1]).split("|").map(x => x.trim())]));
     }, () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
   },
@@ -2152,7 +2155,15 @@ const RENDER = {
     const bEN = el("button", { type: "button", title: "English on the front: say the meaning" }, "EN → PL");
     bPL.addEventListener("click", () => { dir = "pl"; start(); });
     bEN.addEventListener("click", () => { dir = "en"; start(); });
-    if (deckBtns.length) bar.append(el("div", { class: "seg", role: "group", "aria-label": "Deck" }, ...deckBtns));
+    if (deckBtns.length) {
+      const deckSeg = el("div", { class: "seg", role: "group", "aria-label": "Deck" }, ...deckBtns);
+      bar.append(deckSeg);
+      /* gdy talie nie mieszczą się w jednym rzędzie, zamień pasek na zawijane przyciski (nic nie jest ucięte) */
+      const fitDecks = () => { deckSeg.classList.remove("chips"); if (deckSeg.clientWidth && deckSeg.scrollWidth > deckSeg.clientWidth + 1) deckSeg.classList.add("chips"); };
+      requestAnimationFrame(fitDecks); window.addEventListener("resize", fitDecks);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDecks);
+      if (window.ResizeObserver) new ResizeObserver(fitDecks).observe(bar);
+    }
     bar.append(el("div", { class: "seg", role: "group", "aria-label": "Direction" }, bPL, bEN));
     /* 🔊 Auto-read: czyta angielską stronę, gdy tylko jest widoczna (zapamiętane w przeglądarce) */
     let autoSay = false; try { autoSay = localStorage.getItem("fcAutoSay") === "1"; } catch (e) {}
