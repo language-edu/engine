@@ -2152,7 +2152,15 @@ const RENDER = {
     const bEN = el("button", { type: "button", title: "English on the front: say the meaning" }, "EN → PL");
     bPL.addEventListener("click", () => { dir = "pl"; start(); });
     bEN.addEventListener("click", () => { dir = "en"; start(); });
-    if (deckBtns.length) bar.append(el("div", { class: "seg", role: "group", "aria-label": "Deck" }, ...deckBtns));
+    if (deckBtns.length) {
+      const deckSeg = el("div", { class: "seg", role: "group", "aria-label": "Deck" }, ...deckBtns);
+      bar.append(deckSeg);
+      /* gdy talie nie mieszczą się w jednym rzędzie, zamień pasek na zawijane przyciski (nic nie jest ucięte) */
+      const fitDecks = () => { deckSeg.classList.remove("chips"); if (deckSeg.clientWidth && deckSeg.scrollWidth > deckSeg.clientWidth + 1) deckSeg.classList.add("chips"); };
+      requestAnimationFrame(fitDecks); window.addEventListener("resize", fitDecks);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDecks);
+      if (window.ResizeObserver) new ResizeObserver(fitDecks).observe(bar);
+    }
     bar.append(el("div", { class: "seg", role: "group", "aria-label": "Direction" }, bPL, bEN));
     /* 🔊 Auto-read: czyta angielską stronę, gdy tylko jest widoczna (zapamiętane w przeglądarce) */
     let autoSay = false; try { autoSay = localStorage.getItem("fcAutoSay") === "1"; } catch (e) {}

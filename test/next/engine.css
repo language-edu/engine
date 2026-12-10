@@ -1031,6 +1031,10 @@ ol.items.aligned input.gap{width:100% !important}
 .seg button + button{border-left:1.5px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 .seg button:not([aria-pressed=true]):hover{background:var(--blue-soft)}
+.seg.chips{display:flex;flex-wrap:wrap;gap:6px;border:0;border-radius:0;overflow:visible;background:none;align-self:stretch}
+.seg.chips button{border:1.5px solid var(--line);border-radius:999px;background:var(--card)}
+.seg.chips button+button{border-left:1.5px solid var(--line)}
+.seg.chips button[aria-pressed=true]{border-color:var(--blue)}
 /* listy fraz: wiersze, nieparzysty ostatni wyśrodkowany, cały wiersz odtwarza dźwięk */
 .phrases{grid-auto-flow:row!important;grid-template-rows:none!important}
 .phrases li:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 6px)}
@@ -1256,6 +1260,7 @@ html[data-theme=dark] .summarytext.numlist .exw{color:var(--blue-t)}
 html[data-theme=dark] .tgl{background:#17212f}
 html[data-theme=dark] .tstage{background:#17212f}
 html[data-theme=dark] .tstage.on{border:2px solid var(--blue-t)}
+html[data-theme=dark] .seg.chips button[aria-pressed=true]{border-color:var(--blue-t)}
 html[data-theme=dark] .say{color:var(--blue-t)}
 html[data-theme=dark] .dlg li.r1 .line{background:#243b2e}
 html[data-theme=dark]{--purple:#9b4fb0;--purple-bg:#2a1b30}
