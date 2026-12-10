@@ -185,7 +185,7 @@ const REG = {}; // id -> {ex, num, fb, kwBox, score}
 function makeCard(ex, num){
   const sec = el("section", { class: "ex" + (ex.extra ? " extra" : ""), id: "ex-" + ex.id });
   const h = el("div", { class: "ex-head" },
-    num !== "" ? el("div", { class: "door", "aria-hidden": "true" }, String(num)) : null,
+    num !== "" ? el("div", { class: "door" + (String(num).length > 2 ? " long" : ""), "aria-hidden": "true" }, String(num)) : null,
     el("h2", null, ex.title, ex.extra ? el("span", { class: "tag" }, typeof ex.extra === "string" ? ex.extra : "Extra" + (/^WB\b/.test(ex.page || "") ? " · Workbook" : "")) : null, ex.teacher ? el("span", { class: "tag teacher" }, "Checked by teacher") : null, ex.page && TEACHER_MODE ? pageRefs(ex.page) : null));
   sec.append(h);
   if (TEACHER_MODE){
@@ -3028,7 +3028,7 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
     }
     /* nauczyciel: numer z książki (page: "SB p. 25, ex. 4" → 4); bez numeru w książce (Quick check, Useful!, gry) = bez numeru */
     let r, label = "";
-    if (TEACHER_MODE){ const m = String(ex.page || "").match(/ex\.\s*(\d+)/); label = m ? m[1] : ""; }
+    if (TEACHER_MODE){ const m = String(ex.page || "").match(/ex\.\s*(\d+[a-z]?)(?![a-z])/i); label = m ? m[1] : ""; }
     else { const plain = ex.plain || PLAIN_TYPES.includes(ex.type); if (!plain){ num++; label = String(num); } }
     r = makeCard(ex, label);
     main.append(r.sec);

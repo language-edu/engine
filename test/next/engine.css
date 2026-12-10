@@ -42,7 +42,8 @@ main{max-width:1000px;margin:0 auto;padding:0 14px 40px}
 .ex{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:20px 18px 18px;margin:0 0 22px;position:relative}
 .ex.extra{border-style:dashed;border-color:var(--purple,#7b2d8e);background:var(--purple-bg,#f6edf9)}
 .ex-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-.door{flex:0 0 auto;width:44px;height:54px;border-radius:22px 22px 4px 4px;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 24px "Baloo 2",sans-serif;position:relative}
+.door{flex:0 0 auto;min-width:44px;padding:0 8px;box-sizing:border-box;width:auto;height:54px;border-radius:22px 22px 4px 4px;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 24px "Baloo 2",sans-serif;position:relative}
+.door.long{font-size:20px}
 .door::after{content:"";position:absolute;right:6px;top:36px;width:5px;height:5px;border-radius:50%;background:var(--key)}
 .ex.extra .door{background:var(--purple,#7b2d8e)}
 .ex-head h2{font-size:24px}
@@ -1196,4 +1197,6 @@ html[data-theme=dark] .tstage{background:#17212f}
 html[data-theme=dark] .tstage.on{border:2px solid var(--blue-t)}
 html[data-theme=dark]{--purple:#9b4fb0;--purple-bg:#2a1b30}
 html[data-theme=dark] .ex.extra .tag{background:#9b4fb0}
+html[data-theme=dark] .door{background:#263a55;color:#cfe1f8;box-shadow:inset 0 0 0 2px #3f5d86}
+html[data-theme=dark] .ex.extra .door{background:#3a2947;color:#ecd3f6;box-shadow:inset 0 0 0 2px #6d4a82}
 /* ===== DARK END ===== */
