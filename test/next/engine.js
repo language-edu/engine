@@ -1903,8 +1903,7 @@ const RENDER = {
             const txt = plain(l), q = /\?$/.test(txt);
             /* love / like / don’t like / hate w kolorach z ramki „Remember it!” (pytania bez koloru) */
             const html = q ? l : l.replace(/(don[’']t like|love|like|hate)/i, m => '<span class="cw ' + (/^don/i.test(m) ? "g3" : /^love/i.test(m) ? "g1" : /^like/i.test(m) ? "g2" : "g4") + '">' + m + '</span>');
-            const p = el("p", { class: cap && txt === cap ? "withpic" : "" }, sayBtn(txt), el("span", { html }));
-            if (cap && txt === cap) p.append(el("span", { class: "picref", title: "as in the picture", "aria-hidden": "true" }, "🖼"));
+            const p = el("p", null, sayBtn(txt), el("span", { html }));
             return p;
           }));
           if (ex.rules) gs.append(el("ul", { class: "grules" }, ex.rules.map(l => el("li", { html: l.replace(/-ing/g, '<span class="gtag sm">-ing</span>') }))));

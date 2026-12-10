@@ -911,8 +911,6 @@ body:has(.ttools){padding-bottom:64px}
 .gsent{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .gsent p{margin:6px 0;font-size:17px;display:flex;align-items:center;gap:8px}
 .gsent p .say{flex:0 0 auto}
-.gsent p.withpic{background:#fff6dc;border-radius:8px;padding:2px 6px;margin-left:-6px}
-.gsent .picref{margin-left:auto;font-size:15px}
 .gsent .cw{padding:0 6px;border-radius:6px}
 .gsent .cw.g1{background:#c9ebcf}.gsent .cw.g2{background:#e1f0bd}.gsent .cw.g3{background:#fbe9b8}.gsent .cw.g4{background:#f9c6cc}
 .gsent b{color:var(--blue)}
@@ -1216,7 +1214,6 @@ html[data-theme=dark] .grhyme .grbody b{color:#daabce}
 html[data-theme=dark] .dlgtext.posts .who{color:#b8ebd2}
 html[data-theme=dark] .dlgtext.posts.colflow .who{color:#afebe7}
 html[data-theme=dark] .gsent{background:#17212f}
-html[data-theme=dark] .gsent p.withpic{background:#483b15}
 html[data-theme=dark] .gsent .cw.g1{background:#2e4c33}
 html[data-theme=dark] .gsent .cw.g2{background:#49562a}
 html[data-theme=dark] .gsent .cw.g3{background:#5b4b1f}
