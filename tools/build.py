@@ -58,7 +58,7 @@ def shell(title, data_js, engine, extra_js=""):
 <meta name="referrer" content="no-referrer">
 <title>{html.escape(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800&family=Noto+Sans:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{engine}/engine.css?v={VERSION}">
 </head>
 <body>

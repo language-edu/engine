@@ -1961,7 +1961,7 @@ const RENDER = {
     const ex = r.ex, box = el("div", { class: "sgroups" });
     (ex.groups || []).forEach(g => {
       const head = el("div", { class: "shead" }, g.img ? picEl(g.img, "", true) : null,
-        el("div", { class: "skey" }, el("div", { class: "sk" }, sayBtn(plainHl(g.key)), el("b", null, hlNode(g.key))), el("span", { class: "sym" }, g.sym)));
+        el("div", { class: "skey" }, el("div", { class: "sk" }, sayBtn(plainHl(g.key)), el("b", null, hlNode(g.key)), el("span", { class: "sym ipa" }, g.sym))));
       const ws = el("div", { class: "swords" }, (g.words || []).map(w => el("span", { class: "sw" }, sayBtn(plainHl(w)), el("span", null, hlNode(w)))));
       box.append(el("div", { class: "sgroup" }, head, ws));
     });

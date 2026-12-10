@@ -803,11 +803,13 @@ select.gapsel{max-width:100%;margin:0 4px}
 .gcard h4{margin:0 0 6px}
 .gcard ul{margin:0;padding-left:18px;line-height:1.7}
 .sgroups{display:grid;gap:10px}
-.sgroup{border:2px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:6px 18px;align-items:center}
+.sgroup{border:2px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:6px 18px;align-items:center}
 .shead{display:flex;align-items:center;gap:12px}
 .shead .fit.circle{width:64px;flex:none;margin:0}
-.skey .sk{display:flex;align-items:center;gap:6px;font-size:18px}
-.skey .sym{font-size:20px;color:var(--muted);font-weight:700}
+.skey .sk{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:20px}
+/* IPA: czcionka z pełnym zestawem znaków fonetycznych, żeby /ʊ/ /uː/ /ŋ/ były równe */
+.ipa,.sym,.vbank .ipa{font-family:"Noto Sans","Segoe UI","Helvetica Neue",Arial,"DejaVu Sans",sans-serif;font-weight:600;letter-spacing:.01em}
+.skey .sym{font-size:19px;color:#C4256A;background:#FDE8F1;border-radius:8px;padding:2px 10px;font-weight:700;margin-left:4px;white-space:nowrap}
 .hl{color:#E0307A;font-weight:800}
 .swords{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:18px}
 .sw{display:inline-flex;align-items:center;gap:4px}
@@ -1177,6 +1179,7 @@ html[data-theme=dark] .sncell.found.f3{background:#4c3363}
 html[data-theme=dark] .media a.btn.ghost.watch{color:var(--blue-t)}
 html[data-theme=dark] .tgh{color:var(--blue-t)}
 html[data-theme=dark] .gcard{border:2px solid var(--blue-t)}
+html[data-theme=dark] .skey .sym{color:#e49aba;background:#3e1728}
 html[data-theme=dark] .pl-note{border-left:4px solid var(--blue-t)}
 html[data-theme=dark] .pcard{background:#17212f}
 html[data-theme=dark] .snums button{background:#17212f}
@@ -1222,6 +1225,7 @@ html[data-theme=dark]{--purple:#9b4fb0;--purple-bg:#2a1b30}
 html[data-theme=dark] .ex.extra .tag{background:#9b4fb0}
 html[data-theme=dark] .seg button[aria-pressed=true]{background:#2f6aa6}
 html[data-theme=dark] .say{color:var(--blue-t)}
+html[data-theme=dark] .skey .sym{background:#3a1d2b;color:#ff8fbd}
 html[data-theme=dark] .door{background:#263a55;color:#cfe1f8;box-shadow:inset 0 0 0 2px #3f5d86}
 html[data-theme=dark] .ex.extra .door{background:#3a2947;color:#ecd3f6;box-shadow:inset 0 0 0 2px #6d4a82}
 /* ===== DARK END ===== */
