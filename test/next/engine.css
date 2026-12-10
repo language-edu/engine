@@ -430,16 +430,32 @@ body.proj .fc{max-width:760px}
 
 /* ===================== FISZKI ===================== */
 .fc{max-width:600px}
-.fcbar{align-items:center}
+.fcbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+.fcspk{margin-left:auto;width:34px;height:34px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.fcspk[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.fcmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}
+.fcmeta .sccount{margin:0}
+.fcmeta .fcagain{margin-left:0}
+.fc .scprog{max-width:none}
+.fcacts{display:flex;gap:10px;margin-top:14px}
+.fcacts .btn{flex:1 1 0;padding:14px 12px;font-size:1.05em}
+.fcacts .fcback{flex:0 0 52px;padding:14px 0}
+.fcacts .fcflip,.fcacts .fconly{flex:1 1 100%}
+.fcmore{margin-top:14px;font-size:14px}
+.fcmore summary{cursor:pointer;color:var(--muted);font-weight:700}
+.fcmore .controls{margin-top:8px}
+.fcchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.fcchip{border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;background:var(--card)}
+@media (hover:none){.fckeys{display:none}}
 .fcsep{width:10px}
-.fccard{perspective:1400px;height:300px;cursor:pointer;outline-offset:4px;margin:4px 0 0}
+.fccard{perspective:1400px;height:340px;cursor:pointer;outline-offset:4px;margin:4px 0 0}
 .fccard[hidden]{display:none}
 .fcin{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
 .fccard.flip .fcin{transform:rotateY(180deg)}
 .fccard.noanim .fcin{transition:none}
 .fcf,.fcb{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border:2px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;overflow:hidden}
 .fcb{transform:rotateY(180deg);background:#FBFCFE;border-color:#9BB3CC}
-.fcimg{max-width:100%;max-height:150px;object-fit:contain}
+.fcimg{max-width:100%;max-height:190px;object-fit:contain;border-radius:12px}
 .fcemoji{font-size:96px;line-height:1}
 .fct{font:800 clamp(22px,5vw,32px)/1.2 "Baloo 2","Nunito",sans-serif}
 .fct.pl{color:var(--blue)}
@@ -1124,6 +1140,7 @@ html[data-theme=dark] details.tt.sub{background:#17212f}
 html[data-theme=dark] .tlinks li{border-bottom:1px solid #3a414b}
 html[data-theme=dark] .tlinks a{color:var(--blue-t)}
 html[data-theme=dark] .ttools button{background:#0b121c}
+html[data-theme=dark] .fcspk[aria-pressed=true]{border-color:var(--blue-t)}
 html[data-theme=dark] .fcf,html[data-theme=dark] .fcb{background:#17212f}
 html[data-theme=dark] .fcb{background:#171f2f;border-color:#627487}
 html[data-theme=dark] .fct.pl{color:var(--blue-t)}

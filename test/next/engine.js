@@ -2141,35 +2141,35 @@ const RENDER = {
     if (!decks.length) return;
     let di = 0, dir = "pl", queue = [], cur = null, flipped = false, known = 0, review = new Set(), hist = [];
     const bar = el("div", { class: "roles fcbar" });
-    const deckBtns = decks.length > 1 ? decks.map((d, i) => { const b = el("button", { class: "btn ghost small", type: "button" }, d.name + " (" + d.cards.length + ")"); b.addEventListener("click", () => { di = i; start(); }); return b; }) : [];
-    const bPL = el("button", { class: "btn ghost small", type: "button" }, "Polski → English");
-    const bEN = el("button", { class: "btn ghost small", type: "button" }, "English → Polski");
+    const deckBtns = decks.length > 1 ? decks.map((d, i) => { const b = el("button", { type: "button" }, d.name + " (" + d.cards.length + ")"); b.addEventListener("click", () => { di = i; start(); }); return b; }) : [];
+    const bPL = el("button", { type: "button", title: "Polish on the front: say the English" }, "PL → EN");
+    const bEN = el("button", { type: "button", title: "English on the front: say the meaning" }, "EN → PL");
     bPL.addEventListener("click", () => { dir = "pl"; start(); });
     bEN.addEventListener("click", () => { dir = "en"; start(); });
-    if (deckBtns.length) bar.append(...deckBtns, el("span", { class: "fcsep" }));
-    bar.append(bPL, bEN);
+    if (deckBtns.length) bar.append(el("div", { class: "seg", role: "group", "aria-label": "Deck" }, ...deckBtns));
+    bar.append(el("div", { class: "seg", role: "group", "aria-label": "Direction" }, bPL, bEN));
     /* 🔊 Auto-read: czyta angielską stronę, gdy tylko jest widoczna (zapamiętane w przeglądarce) */
     let autoSay = false; try { autoSay = localStorage.getItem("fcAutoSay") === "1"; } catch (e) {}
-    const autoCb = el("input", { type: "checkbox" }); autoCb.checked = autoSay;
-    autoCb.addEventListener("change", () => { autoSay = autoCb.checked; try { localStorage.setItem("fcAutoSay", autoSay ? "1" : "0"); } catch (e) {} if (autoSay && cur != null && (dir === "en" || flipped)) speak(D()[cur].say || D()[cur].en); });
-    bar.append(el("span", { class: "fcsep" }), el("label", { class: "fcauto" }, autoCb, " 🔊 Read aloud"));
+    const spkSvg = on => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke="none"/>' + (on ? '<path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + '</svg>';
+    const autoCb = el("button", { class: "fcspk", type: "button", title: "Read the English side aloud automatically", "aria-label": "Read aloud automatically", "aria-pressed": String(autoSay), html: spkSvg(autoSay) });
+    autoCb.addEventListener("click", () => { autoSay = !autoSay; autoCb.setAttribute("aria-pressed", String(autoSay)); autoCb.innerHTML = spkSvg(autoSay); try { localStorage.setItem("fcAutoSay", autoSay ? "1" : "0"); } catch (e) {} if (autoSay && cur != null && (dir === "en" || flipped)) speak(D()[cur].say || D()[cur].en); });
     const autoRead = () => { if (autoSay && cur != null) speak(D()[cur].say || D()[cur].en); };
     const prog = el("div", { class: "scprog" }, el("span"));
     const count = el("div", { class: "sccount" });
     const front = el("div", { class: "fcf" }), back = el("div", { class: "fcb" });
     const inner = el("div", { class: "fcin" }, front, back);
     const card = el("div", { class: "fccard noselect", tabindex: "0", role: "button", "aria-label": "Flip the card" }, inner);
-    const flipB = el("button", { class: "btn", type: "button" }, "↻ Flip");
+    const flipB = el("button", { class: "btn fcflip", type: "button" }, "↻ Flip");
     const yes = el("button", { class: "btn ok", type: "button" }, TEACHER_MODE ? "👍 Most know it" : "✓ I knew it");
     const no = el("button", { class: "btn no", type: "button" }, TEACHER_MODE ? "👎 Most don't know it" : "✗ Not yet");
-    const again = el("button", { class: "btn ghost", type: "button" }, "Start again");
-    const onlyNo = el("button", { class: "btn ghost", type: "button" }, "Practise the “not yet” cards");
+    const again = el("button", { class: "btn ghost small fcagain", type: "button" }, "↺ Start again");
+    const onlyNo = el("button", { class: "btn fconly", type: "button" }, "Practise the “not yet” cards");
     const endBox = el("div", { class: "fcend" });
-    const prevB = el("button", { class: "btn ghost", type: "button", title: "Previous card (←)" }, "← Back");
-    const listB = TEACHER_MODE ? el("button", { class: "btn ghost", type: "button", "aria-pressed": "false" }, "☰ Show all cards") : null;
+    const prevB = el("button", { class: "btn ghost fcback", type: "button", title: "Previous card (←)", "aria-label": "Previous card" }, "←");
+    const listB = TEACHER_MODE ? el("button", { class: "btn ghost small", type: "button", "aria-pressed": "false" }, "☰ Show all cards") : null;
     const listBox = el("div", { class: "fclist" }); listBox.hidden = true;
     const keysHint = el("p", { class: "hint fckeys" }, TEACHER_MODE ? "Keys: Space = flip · → most know it · ↑ most don't know it · ← back" : "Keys: Space = flip · → I knew it · ↑ not yet · ← back");
-    const ssB = el("button", { class: "btn ghost", type: "button" }, "▶ Slideshow");
+    const ssB = el("button", { class: "btn ghost small", type: "button" }, "▶ Slideshow");
     const ssSp = el("select", { class: "pasel fcspeed", "aria-label": "Slideshow speed" }, [["1500", "fast"], ["3000", "normal"], ["5000", "slow"]].map(([v, l]) => el("option", { value: v }, "speed: " + l)));
     ssSp.value = "3000";
     let ss = null;
@@ -2177,7 +2177,8 @@ const RENDER = {
     const ssStep = () => { if (!document.body.contains(card)) return ssStop(); if (cur == null){ start(); return; } if (!flipped) flip(); else { queue.push(cur); next(); } };
     ssB.addEventListener("click", () => { if (ss){ ssStop(); return; } ssB.textContent = "⏸ Stop"; ssStep(); ss = setInterval(ssStep, +ssSp.value); });
     ssSp.addEventListener("change", () => { if (ss){ clearInterval(ss); ss = setInterval(ssStep, +ssSp.value); } });
-    const wrapFc = el("div", { class: "fc" }, bar, prog, count, card, endBox, el("div", { class: "controls" }, prevB, flipB, yes, no, onlyNo, again, listB), el("div", { class: "controls fcss" }, ssB, ssSp), keysHint, listBox);
+    const more = el("details", { class: "fcmore" }, el("summary", null, "More"), el("div", { class: "controls fcss" }, ssB, ssSp, listB));
+    const wrapFc = el("div", { class: "fc" }, bar, prog, el("div", { class: "fcmeta" }, count, autoCb, again), card, endBox, el("div", { class: "fcacts" }, prevB, flipB, no, yes, onlyNo), more, keysHint, listBox);
     r.body.append(wrapFc);
     function drawList(){
       listBox.innerHTML = "";
@@ -2211,7 +2212,7 @@ const RENDER = {
       unflip(); endBox.innerHTML = ""; endBox.hidden = true;
       const total = r.fcTotal;
       prog.firstChild.style.width = (known / total * 100) + "%";
-      count.textContent = TEACHER_MODE ? "Cards left: " + queue.length : "I know: " + known + " / " + total + (queue.length ? "   ·   left: " + queue.length : "");
+      count.textContent = TEACHER_MODE ? "Cards left: " + queue.length : known + " / " + total + " known" + (queue.length ? " · " + queue.length + " left" : "");
       if (!queue.length){
         cur = null; card.hidden = true; endBox.hidden = false;
         flipB.hidden = yes.hidden = no.hidden = true; again.hidden = false;
@@ -2220,7 +2221,10 @@ const RENDER = {
           endBox.append(el("div", { class: "scq" }, "✅ Done!"));
           if (review.size) endBox.append(el("p", null, el("b", null, "Review next lesson: "), [...review].map(i => D()[i].en).join(", ")));
           else endBox.append(el("p", null, "Most of the class knew every card."));
-        } else endBox.append(el("div", { class: "scq" }, review.size ? "👏 Good work! Practise the “not yet” cards once more." : "🎉 Great! You know all the cards."));
+        } else {
+          endBox.append(el("div", { class: "scq" }, review.size ? "👏 Good work! You knew " + (r.fcTotal - review.size) + " of " + r.fcTotal + " the first time." : "🎉 Great! You know all the cards."));
+          if (review.size) endBox.append(el("p", { class: "hint" }, "Not yet:"), el("div", { class: "fcchips" }, [...review].map(i => el("span", { class: "fcchip" }, D()[i].en))));
+        }
         return;
       }
       card.hidden = false; cur = queue.shift(); paintCard(D()[cur]); if (dir === "en") autoRead();
@@ -2230,7 +2234,8 @@ const RENDER = {
     function flip(){
       if (cur == null) return;
       flipped = !flipped; card.classList.toggle("flip", flipped);
-      if (flipped){ yes.hidden = no.hidden = false; if (dir === "pl") autoRead(); }
+      yes.hidden = no.hidden = !flipped; flipB.hidden = flipped;   /* po obróceniu: dwa duże przyciski oceny zamiast „Flip” */
+      if (flipped && dir === "pl") autoRead();
     }
     card.addEventListener("click", ev => { if (ev.target.closest(".say")) return; flip(); });
     card.addEventListener("keydown", ev => {
