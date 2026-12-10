@@ -217,7 +217,7 @@ function makeCard(ex, num){
   }
   if (TEACHER_MODE) teacherBlocks(ex).forEach(b => sec.append(b));
   /* pola dla ćwiczeń z książki: bookMedia (nagranie/film), pics (wycinki z książki), pre (tekst do przeczytania) */
-  if (ex.bookMedia) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
+  if (ex.bookMedia && !ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));   /* mediaAfter: true = zadanie na górze, film pod nim */
   const pics = ex.pics ? el("div", { class: "bkpics noselect" }, ex.pics.map(k => el("img", { src: IMAGES[k] || k, alt: "", draggable: "false" }))) : null;
   if (pics && ex.side === false) sec.append(pics);
   if (ex.pre){ const pre = el("div", { class: "bkpre", html: ex.pre }); pre.querySelectorAll("img[data-img]").forEach(i => { i.src = IMAGES[i.dataset.img] || ""; }); sec.append(pre); }   /* <img data-img="klucz"> = obrazek z IMAGES */
@@ -241,6 +241,7 @@ function makeCard(ex, num){
     }
     if (pics && ex.side !== false) sec.append(el("div", { class: "bkrow" }, pics, body)); else sec.append(body);
   }
+  if (ex.bookMedia && ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
   const r = { ex, num, sec, body, shown: 0 };
   r.fb = el("div", { class: "fb", role: "status" });
   r.kwBox = el("div", { class: "keyword", "aria-live": "polite" });
@@ -3047,6 +3048,18 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
   const soften = img => { const k = Math.max(img.clientWidth / (img.naturalWidth || 1), img.clientHeight / (img.naturalHeight || 1));
     if (img.naturalWidth && k > 1.3 && /cover/.test(getComputedStyle(img).objectFit)){ img.classList.add("lowres"); const f = img.closest("figure"); if (f) f.classList.add("lowres"); } };
   document.querySelectorAll(".ppic img").forEach(img => { if (img.complete) soften(img); else img.addEventListener("load", () => soften(img)); });
+  /* symbole fonetyczne w tekście (/ʊ/, /uː/): osobna czcionka, bez kursywy, także w przyciskach wyboru */
+  const IPA_RE = /\/[^\s\/<>]*[\u0250-\u02FF\u0370-\u03FF][^\s\/<>]*\//g;
+  const ipaWalk = root => {
+    if (!root || root.nodeType !== 1 || root.closest("input,textarea,script,style")) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentNode && !n.parentNode.classList.contains("ipa") && !/^(INPUT|TEXTAREA|SCRIPT|STYLE)$/.test(n.parentNode.tagName) && /\/[^\s\/<>]*[\u0250-\u02FF\u0370-\u03FF]/.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => { const t = n.nodeValue, f = document.createDocumentFragment(); let last = 0, m; IPA_RE.lastIndex = 0;
+      while ((m = IPA_RE.exec(t))){ f.append(t.slice(last, m.index)); f.append(el("span", { class: "ipa" }, m[0])); last = m.index + m[0].length; }
+      if (last){ f.append(t.slice(last)); n.replaceWith(f); } });
+  };
+  ipaWalk(main);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => ipaWalk(n.nodeType === 1 ? n : null)))).observe(main, { childList: true, subtree: true });
   if (PAGE.hub) hubDashboard(main, header);
   navEl.addEventListener("click", e => {
     const a = e.target.closest("a[href^='#ex-']"); if (!a) return;

@@ -808,7 +808,7 @@ select.gapsel{max-width:100%;margin:0 4px}
 .shead .fit.circle{width:64px;flex:none;margin:0}
 .skey .sk{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:20px}
 /* IPA: czcionka z pełnym zestawem znaków fonetycznych, żeby /ʊ/ /uː/ /ŋ/ były równe */
-.ipa,.sym,.vbank .ipa{font-family:"Noto Sans","Segoe UI","Helvetica Neue",Arial,"DejaVu Sans",sans-serif;font-weight:600;letter-spacing:.01em}
+.ipa,.sym,.vbank .ipa{font-style:normal!important;font-family:"Noto Sans","Segoe UI","Helvetica Neue",Arial,"DejaVu Sans",sans-serif;font-weight:600;letter-spacing:.01em}
 .skey .sym{font-size:19px;color:#C4256A;background:#FDE8F1;border-radius:8px;padding:2px 10px;font-weight:700;margin-left:4px;white-space:nowrap}
 .hl{color:#E0307A;font-weight:800}
 .swords{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:18px}
