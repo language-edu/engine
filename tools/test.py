@@ -110,6 +110,9 @@ def main():
                 for vw in (1300, 390):
                     pg.set_viewport_size({"width": vw, "height": 900}); pg.wait_for_timeout(400)
                     for o in pg.evaluate(OVF): problems.append(f"{name}: layout overflow at {vw}px: {o}")
+                # YouTube odrzuca osadzenie bez referera (błąd 153), a strony mają <meta name="referrer" content="no-referrer"> – iframe musi mieć własny referrerpolicy
+                for yt in pg.evaluate("() => [...document.querySelectorAll('iframe')].filter(f => /youtube(-nocookie)?\\.com/.test(f.src)).map(f => f.getAttribute('referrerpolicy') || '')"):
+                    if "origin" not in yt: problems.append(f"{name}: YouTube iframe without referrerpolicy (player error 153 on the live page; use an engine with referrerpolicy on iframes)")
                 pg.set_viewport_size({"width": 1300, "height": 900}); pg.wait_for_timeout(300)
                 res = pg.evaluate("""() => {
                   document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
