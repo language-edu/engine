@@ -867,7 +867,7 @@ function mediaBlock(key){
   const e = toEmbed(url);
   const src = m.embed ? toEmbed(m.embed).src : e.src;
   if (e.audio) box.append(el("audio", { controls: "", preload: "none", src: e.src }));
-  else { const fr = el("iframe", { class: m.type === "audio" ? "audio" : "video", src, allow: "autoplay; fullscreen; encrypted-media; picture-in-picture", allowfullscreen: "", title: m.title || key });
+  else { const fr = el("iframe", { class: m.type === "audio" ? "audio" : "video", src, allow: "autoplay; fullscreen; encrypted-media; picture-in-picture", referrerpolicy: "strict-origin-when-cross-origin", allowfullscreen: "", title: m.title || key });
     box.append(fr); };
   const lk = el("a", { class: "mopen", href: m.embed ? url : e.open, target: "_blank", rel: "noopener" }, "Open it in a new tab ↗");
   if (m.type === "audio") box.append(el("a", { class: "btn ghost small watch", href: m.embed ? url : e.open, target: "_blank", rel: "noopener", style: "display:inline-block;margin-top:8px;text-decoration:none" }, "▶ Doesn't play? Open the recording in a new tab ↗"));
@@ -2714,7 +2714,7 @@ const RENDER = {
       const id = (String(ex.video).match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1];
       const holder = el("div", { class: "media" });
       const d = el("details", { class: "tt sub" }, el("summary", null, "🎬 " + (ex.videoTitle || "Video")), el("div", { class: "ttbody" }, holder));
-      d.addEventListener("toggle", () => { if (d.open && !holder.firstChild && id) holder.append(el("iframe", { class: "video", src: "https://www.youtube-nocookie.com/embed/" + id + "?rel=0", allow: "autoplay; fullscreen; encrypted-media; picture-in-picture", allowfullscreen: "", title: ex.videoTitle || "Video" }), el("a", { href: ex.video, target: "_blank", rel: "noopener" }, "Open it in a new tab ↗")); });
+      d.addEventListener("toggle", () => { if (d.open && !holder.firstChild && id) holder.append(el("iframe", { class: "video", src: "https://www.youtube-nocookie.com/embed/" + id + "?rel=0", allow: "autoplay; fullscreen; encrypted-media; picture-in-picture", referrerpolicy: "strict-origin-when-cross-origin", allowfullscreen: "", title: ex.videoTitle || "Video" }), el("a", { href: ex.video, target: "_blank", rel: "noopener" }, "Open it in a new tab ↗")); });
       r.body.append(d);
     }
     if (ex.paste){
