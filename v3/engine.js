@@ -228,7 +228,7 @@ function makeCard(ex, num){
   /* obrazek z książki obok zadania (side: false = nad zadaniem) */
   const hasAudio = [ex.media].concat(ex.bookMedia || []).some(k => k && ((CONFIG.media || {})[k] || {}).type === "audio");
   /* dwie kolumny tylko gdy po lewej jest nagranie – inaczej zostałoby puste miejsce */
-  const two = TEACHER_MODE && !(pics && ex.side !== false) && ex.layout !== "full" && (ex.layout === "two" || (TWO_COL.includes(ex.type) && hasAudio));
+  const two = TEACHER_MODE && !ex.videoSide && !(pics && ex.side !== false) && ex.layout !== "full" && (ex.layout === "two" || (TWO_COL.includes(ex.type) && hasAudio));
   if (two){
     /* nauczyciel: wąskie zadania w dwóch kolumnach – po lewej polecenie, wskazówki, nagranie; po prawej zadanie */
     const left = el("div", { class: "lcol" }); [...sec.childNodes].slice(1).forEach(n => left.append(n));
@@ -243,6 +243,8 @@ function makeCard(ex, num){
     }
     if (pics && ex.side !== false) sec.append(el("div", { class: "bkrow" }, pics, body)); else sec.append(body);
   }
+  /* videoSide: "klucz" = film (np. pionowy YouTube Short) w lewej kolumnie, zadanie po prawej */
+  if (ex.videoSide && body.parentNode){ const vc = el("div", { class: "vcols" }, el("div", { class: "vside" }, mediaBlock(ex.videoSide))); body.replaceWith(vc); vc.append(body); }
   if (TEACHER_MODE && tipsLate) teacherBlocks(ex).forEach(b => sec.append(b));
   if (ex.bookMedia && ex.mediaAfter) [].concat(ex.bookMedia).forEach(m => sec.append(mediaBlock(m)));
   const r = { ex, num, sec, body, shown: 0 };
@@ -1332,7 +1334,7 @@ const RENDER = {
 
   pick(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
-    if (ex.media) r.body.append(mediaBlock(ex.media));
+    if (ex.media){ const mb = mediaBlock(ex.media), vc = r.body.parentNode; if (ex.videoSide && vc && vc.classList && vc.classList.contains("vcols")) vc.before(mb); else r.body.append(mb); }
     const single = ex.items.length === 1; r.single = single;   /* jedno pytanie: bez numeru, duże równe przyciski wyboru */
     const ol = el("ol", { class: "items pick noselect" + (single ? " single" : "") }); const groups = [];
     let g = 0;
@@ -2398,7 +2400,7 @@ const RENDER = {
     (ex.items || []).forEach(it => {
       if (it && it.h){ sec = it.h; ol.append(el("li", { class: "tsec" }, it.h)); return; }
       const [q, a] = [].concat(it);
-      const li = el("li", null, el("span", { class: "tq", html: q }), a ? el("details", { class: "tt sub tans noselect" }, el("summary", null, "example answer"), el("div", { class: "ttbody", html: a })) : null);
+      const li = el("li", null, el("span", { class: "tq", html: q }), a ? el("details", { class: "tt sub tans noselect" }, el("summary", null, ex.ansLabel || "example answer"), el("div", { class: "ttbody", html: a })) : null);
       li.dataset.sec = sec; ol.append(li); lis.push(li);
     });
     const secs = [...new Set(lis.map(l => l.dataset.sec).filter(Boolean))];
@@ -2412,7 +2414,7 @@ const RENDER = {
       cur = pool[Math.floor(Math.random() * pool.length)]; asked.add(cur);
       lis.forEach(l => l.classList.remove("cur")); lis[cur].classList.add("cur", "asked");
       stage.innerHTML = ""; stage.classList.add("on"); stage.append(el("span", { class: "tsn" }, "Question " + asked.size + " / " + [...lis.keys()].filter(ok).length), el("div", { class: "tsq", html: lis[cur].querySelector(".tq").innerHTML }));
-      const ans = lis[cur].querySelector(".ttbody"); if (ans) stage.append(el("details", { class: "tt sub tans noselect" }, el("summary", null, "example answer"), el("div", { class: "ttbody", html: ans.innerHTML })));
+      const ans = lis[cur].querySelector(".ttbody"); if (ans) stage.append(el("details", { class: "tt sub tans noselect" }, el("summary", null, ex.ansLabel || "example answer"), el("div", { class: "ttbody", html: ans.innerHTML })));
     };
     const ctr = el("div", { class: "controls" });
     if (secs.length > 1){
