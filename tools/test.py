@@ -113,6 +113,9 @@ def main():
                 # YouTube odrzuca osadzenie bez referera (błąd 153), a strony mają <meta name="referrer" content="no-referrer"> – iframe musi mieć własny referrerpolicy
                 for yt in pg.evaluate("() => [...document.querySelectorAll('iframe')].filter(f => /youtube(-nocookie)?\\.com/.test(f.src)).map(f => f.getAttribute('referrerpolicy') || '')"):
                     if "origin" not in yt: problems.append(f"{name}: YouTube iframe without referrerpolicy (player error 153 on the live page; use an engine with referrerpolicy on iframes)")
+                # każde ćwiczenie z nagraniem / filmem (media) musi mieć odtwarzacz na stronie (część typów sama go nie wstawia)
+                for x in pg.evaluate("() => [].concat(PAGE.EXERCISES, (PAGE.TEACHER || {}).book || [], (PAGE.TEACHER || {}).extra || []).filter(e => e && e.media && document.getElementById('ex-' + e.id) && !document.getElementById('ex-' + e.id).querySelector('.media')).map(e => e.id + ' (' + e.type + ')')"):
+                    problems.append(f"{name}: no player for media in {x}")
                 pg.set_viewport_size({"width": 1300, "height": 900}); pg.wait_for_timeout(300)
                 res = pg.evaluate("""() => {
                   document.querySelectorAll('.ghide').forEach(x => x.classList.remove('ghide'));
