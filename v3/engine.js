@@ -1815,8 +1815,8 @@ const RENDER = {
           if (ex.posts) line.className = "ptitle";
         }
         if (!ex.lines){ line.append(part); return; }
-        part.split(/(\([a-z]+\)|^[XY]:)/).forEach(p => {
-          if (/^\([a-z]+\)$/.test(p) || /^[XY]:$/.test(p)) line.append(el("b", null, p)); else if (p) line.append(p);
+        part.split(ex.bubbles ? /(\([a-z]+\)|^[A-Z][a-z]*:)/ : /(\([a-z]+\)|^[XY]:)/).forEach(p => {
+          if (/^\([a-z]+\)$/.test(p) || /^[XY]:$/.test(p) || (ex.bubbles && /^[A-Z][a-z]*:$/.test(p))) line.append(el("b", null, p)); else if (p) line.append(p);
         });
         return;
       }
@@ -1834,17 +1834,17 @@ const RENDER = {
     if (ex.bubbles){
       let chat = null, prev = null; box.classList.add("bbls");
       [...box.children].forEach(row => {
-        const b0 = row.firstChild, who = b0 && b0.nodeName === "B" && /^[A-Z]:$/.test(b0.textContent) ? b0.textContent[0] : null;
+        const b0 = row.firstChild, who = b0 && b0.nodeName === "B" && /^[A-Z][a-z]*:$/.test(b0.textContent) ? b0.textContent.slice(0, -1) : null;
         if (!who){ chat = null; prev = null; return; }
-        if (!chat){ chat = el("div", { class: "chat" }); box.insertBefore(chat, row); prev = null; }
+        if (!chat){ chat = el("div", { class: "chat" }); box.insertBefore(chat, row); prev = null; chat.dataset.first = who; }
         b0.remove();
         const bbl = el("div", { class: "bbl" }); while (row.firstChild) bbl.append(row.firstChild);
         bbl.querySelectorAll("sup").forEach(sp => {   /* numer luki jako podpowiedź w polu zamiast górnego indeksu */
           const f = sp.nextElementSibling, n = sp.textContent; sp.remove();
           if (f && f.tagName === "INPUT") f.placeholder = n; else if (f && f.tagName === "SELECT") f.options[0].textContent = n + "  …";
         });
-        row.className = "msg" + (who === "Y" ? " me" : "") + (prev === who ? " same" : "");
-        row.append(el("span", { class: "who", "aria-hidden": "true" }, who), bbl);
+        row.className = "msg" + (who === "Y" || (who.length > 1 && who !== chat.dataset.first) ? " me" : "") + (prev === who ? " same" : "");
+        row.append(el("span", { class: "who", title: who }, who.length > 3 ? who[0] : who), bbl);
         chat.append(row); prev = who;
       });
     }
@@ -2209,6 +2209,106 @@ const RENDER = {
   },
 
   /* --- bez numeru: dowolny HTML (np. warm-up, exit ticket): html, media, img --- */
+  sort(r){
+    const ex = r.ex, s = st(ex.id); s.v = s.v || {};
+    const table = el("div", { class: "sorttable noselect" });
+    const cols = ex.cats.map(c => { const col = el("div", { class: "sortcol" }, el("div", { class: "sorth" }, c)); table.append(col); return col; });
+    (ex.done || []).forEach(([txt, c]) => cols[c].append(el("div", { class: "sortex" }, txt)));
+    const placed = ex.cats.map(() => el("div", { class: "sortplaced" })); placed.forEach((p, i) => cols[i].append(p));
+    const list = el("ul", { class: "sortlist noselect" }); const rows = [];
+    ex.items.forEach(([txt], i) => {
+      const btns = ex.cats.map((c, ci) => { const b = el("button", { type: "button", "aria-pressed": "false" }, c.split(" ")[0]);
+        b.addEventListener("click", () => { s.v[i] = ci; save(); setState(li, ""); paint(); }); return b; });
+      const li = el("li", null, el("span", { class: "t" }, txt), el("span", { class: "tfb" }, btns));
+      rows.push([li, btns]); list.append(li);
+    });
+    function paint(){
+      placed.forEach(p => p.innerHTML = "");
+      rows.forEach(([li, btns], i) => {
+        btns.forEach((b, ci) => b.setAttribute("aria-pressed", s.v[i] === ci));
+        if (s.v[i] != null) placed[s.v[i]].append(el("div", { class: "sortchip" }, ex.items[i][0]));
+      });
+    }
+    r.body.append(list, table); paint();
+    r.solvers = () => rows.map(([li], i) => () => { s.v[i] = ex.items[i][1]; save(); paint(); setState(li, "ok"); });
+    addControls(r, () => {
+      let ok = 0;
+      rows.forEach(([li], i) => { const g = s.v[i] === ex.items[i][1]; if (g) ok++; setState(li, g ? "ok" : "bad"); });
+      report(r, ok, rows.length, new Set(), ok < rows.length);
+    }, () => { s.v = {}; save(); rows.forEach(([li]) => setState(li, "")); paint(); });
+  },
+  ticks(r){
+    const ex = r.ex, s = st(ex.id); s.v = s.v || {};
+    if (ex.media) r.body.append(mediaBlock(ex.media));
+    const key = keyFromConfig(ex.keyFrom);
+    const tbl = el("table", { class: "ticks noselect" });
+    tbl.append(el("tr", null, el("th"), ex.cols.map(c => el("th", null, c))));
+    const cells = [];
+    ex.rows.forEach((row, ri) => {
+      const tr = el("tr", null, el("td", { class: "rl" }, (ri + 1) + "  " + row));
+      ex.cols.forEach((c, ci) => {
+        const id = ri + "-" + ci;
+        if ((ex.given || []).includes(ri) && key){ tr.append(el("td", null, el("span", { class: "tk given" }, [...key[ri]][ci]))); return; }
+        const b = el("button", { type: "button", class: "tk", "aria-label": row + ", " + c });
+        const paint = () => { b.textContent = s.v[id] || ""; };
+        b.addEventListener("click", () => { s.v[id] = s.v[id] === "✓" ? "✗" : s.v[id] === "✗" ? "" : "✓"; if (!s.v[id]) delete s.v[id]; save(); b.classList.remove("st-ok", "st-bad"); paint(); });
+        paint(); cells.push([b, ri, ci, id, paint]); tr.append(el("td", null, b));
+      });
+      tbl.append(tr);
+    });
+    r.body.append(el("div", { class: "ticksw" }, tbl), el("p", { class: "hint" }, "Click once for ✓, twice for ✗, three times to clear."));
+    r.solvers = () => { const k = keyFromConfig(ex.keyFrom) || []; const byRow = {}; cells.forEach(c => (byRow[c[1]] = byRow[c[1]] || []).push(c));
+      return Object.keys(byRow).map(ri => () => byRow[ri].forEach(([b, rr, ci, id, paint]) => { s.v[id] = [...(k[rr] || "")][ci] || ""; save(); paint(); b.classList.remove("st-bad"); b.classList.add("st-ok"); })); };
+    addControls(r, () => {
+      const k = keyFromConfig(ex.keyFrom); if (!k){ noKey(r); return; }
+      let ok = 0;
+      cells.forEach(([b, ri, ci, id]) => { const g = s.v[id] === [...k[ri]][ci]; if (g) ok++; b.classList.remove("st-ok", "st-bad"); b.classList.add(g ? "st-ok" : "st-bad"); });
+      report(r, ok, cells.length, new Set(), ok < cells.length);
+    }, () => { s.v = {}; save(); cells.forEach(([b, , , , p]) => { b.classList.remove("st-ok", "st-bad"); p(); }); });
+  },
+  songs(r){
+    const ex = r.ex, s = st(ex.id); s.v = s.v || {};
+    const fields = [];
+    const mk = (k, label, w) => {
+      const f = guard(el("input", { class: "gap", type: "text", "aria-label": label }));
+      f.style.width = w; f.value = s.v[k] || "";
+      f.addEventListener("input", () => { s.v[k] = f.value; save(); setState(f, ""); });
+      return f;
+    };
+    const quote = (parts, key) => {
+      const q = el("span", { class: "sq" }); let g = 0;
+      parts.forEach(p => {
+        if (typeof p === "string"){ q.append(el("span", { class: "noselect" }, p)); return; }
+        const f = mk(key + "-g" + g, "gap " + (g + 1), fitW(fitCh(p) || 11)); g++;
+        fields.push([f, p]); q.append(f);
+      });
+      return q;
+    };
+    /* wideo zwinięte (osadzone dopiero po rozwinięciu) + przycisk „Watch on YouTube” od zadanej sekundy */
+    const watch = key => {
+      const m = CONFIG.media[key] || {};
+      if (!(m.url || "").trim()) return el("span", { class: "soon" }, "▶ video soon");
+      const e = toEmbed(m.url, m.start), holder = el("div");
+      const d = el("details", { class: "tt sub" }, el("summary", null, "🎬 Watch here" + (m.start ? " (from " + m.start + ")" : "")), el("div", { class: "ttbody" }, holder));
+      d.addEventListener("toggle", () => { if (d.open && !holder.firstChild) holder.append(mediaBlock(key)); });
+      return el("div", null, d, el("a", { class: "btn ghost small", href: e.open, target: "_blank", rel: "noopener", style: "display:inline-block;margin-top:6px" }, "▶ Watch on YouTube ↗"));
+    };
+    const list = el("ol", { class: "songs" });
+    ex.items.forEach((it, i) => {
+      const li = el("li");
+      li.append(el("div", { class: "st noselect" }, "🎵 “" + it.song + "”", el("span", { class: "sa" }, " – " + it.artist + (it.at ? " · listen from " + it.at : ""))),
+        el("div", { class: "sline" }, quote(it.parts, i)), el("div", { class: "sf" }, watch(it.media)));
+      list.append(li);
+    });
+    r.body.append(list);
+    if (ex.bonus){
+      const bx = ex.bonus;
+      r.body.append(el("div", { class: "bonus" }, el("div", { class: "noselect", html: bx.html }), el("div", { class: "sq big" }, quote(bx.parts, "bonus")), el("div", { class: "sf" }, watch(bx.media))));
+    }
+    r.solvers = () => fields.map(([f, alts]) => () => fill(f, alts));
+    addControls(r, () => gradeFields(r, fields.map(([f, p]) => [f, [].concat(p).flatMap(x => String(x).split("|").map(t => t.trim()))])),
+      () => { s.v = {}; save(); r.body.querySelectorAll("input.gap").forEach(f => { f.value = ""; setState(f, ""); }); });
+  },
   html(r){
     const ex = r.ex;
     if (ex.media) r.body.append(mediaBlock(ex.media));
@@ -2723,6 +2823,30 @@ const RENDER = {
       drop.addEventListener("paste", e => { const it = [...((e.clipboardData || {}).items || [])].find(x => x.type.startsWith("image/")); if (it){ e.preventDefault(); show(it.getAsFile()); } });
       drop.addEventListener("dragover", e => e.preventDefault()); drop.addEventListener("drop", e => { e.preventDefault(); show(e.dataTransfer.files[0]); });
       r.body.append(drop);
+    }
+    if (ex.guess){
+      const ol = el("ol", { class: "guess" });
+      ex.guess.forEach(it => {
+        const [a, b] = it.text.split("___");
+        const blank = el("span", { class: "gblank" }, "___");
+        const opts = el("span", { class: "gopts" });
+        it.options.forEach(o => {
+          const btn = el("button", { type: "button", "aria-pressed": "false", "data-ok": o === it.answer ? "1" : "0" }, o);
+          btn.addEventListener("click", () => { opts.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn)); blank.textContent = o; });
+          opts.append(btn);
+        });
+        const li = el("li", { class: "veil", title: "Click to see the sentence" });
+        li.addEventListener("click", () => li.classList.remove("veil"));
+        const chk = el("button", { type: "button", class: "btn ghost small gchk" }, "Check answer");
+        chk.addEventListener("click", () => {
+          const on = !li.classList.contains("revealed"); li.classList.toggle("revealed", on);
+          chk.textContent = on ? "Hide answer" : "Check answer";
+          if (on && !opts.querySelector('[aria-pressed="true"]')) blank.textContent = it.answer;
+        });
+        li.append(el("div", { class: "gtext" }, a, blank, b), el("div", { class: "grow" }, opts, chk), el("div", { class: "gsrc" }, it.source));
+        ol.append(li);
+      });
+      r.body.append(ol);
     }
     if (ex.questions && ex.questions.length){
       let n = 0; const ol = el("ol", { class: "rv hkqs" });
