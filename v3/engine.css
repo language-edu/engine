@@ -1595,3 +1595,7 @@ details.rule{border-left-color:#5a9a55}
 details.rule summary{background:#E6F3E4;color:#24622B}
 html[data-theme=dark] details.rule{border-left-color:#5a9a55}
 html[data-theme=dark] details.rule summary{background:#273d24;color:#cce9cf}
+/* nagrania: pełna szerokość, odtwarzacz Drive przeskalowany do 60% (mieści się regulator głośności), odstępy od sąsiadów */
+.media:has(iframe.audio){max-width:none !important;margin-top:14px !important;margin-bottom:14px !important}
+.metarow:has(iframe.audio){display:block}
+.media iframe.audio{display:block;width:166.667% !important;max-width:none !important;height:175px;transform:scale(.6);transform-origin:0 0;margin:0 -66.667% -70px 0}
