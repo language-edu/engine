@@ -16,7 +16,7 @@ const IMAGES = PAGE.IMAGES || {};
 if (TEACHER_MODE && T.images) Object.assign(IMAGES, T.images);
 const RULES = PAGE.RULES || {};
 const asPlain = (list, extra) => (list || []).map(x => x.group ? x : Object.assign({ plain: true, type: "html" }, extra || {}, x));
-const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer", "qselect"];
+const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer", "qselect", "ticks"];
 const GAME_TYPES = ["reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "picture"];
 const isGame = x => GAME_TYPES.includes(x.type);
 const coll = (list, extra) => asPlain(list, Object.assign({ coll: true }, extra || {}));
@@ -350,7 +350,7 @@ function addControls(r, onCheck, onClear, extraBtns){
       : [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(false) }, "👁 Show next"),
          el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show all")];
   }
-  const c = el("div", { class: "controls" },
+  const c = el("div", { class: "controls" + (tbtns ? " tstick" : "") },
     el("button", { class: "btn", onclick: onCheck }, "Check"),
     tbtns,
     extraBtns || null,
@@ -861,7 +861,8 @@ function toEmbed(u){
 }
 function mediaBlock(key){
   const m = CONFIG.media[key] || {}; const url = (m.url || "").trim();
-  const box = el("div", { class: "media" }, el("div", { class: "ttl" }, (m.type === "video" ? "🎬 " : "🎧 ") + (m.title || key)));
+  const fold = TEACHER_MODE && m.type === "video";   /* nauczyciel: film zwinięty, rozwija się po kliknięciu tytułu */
+  const box = el(fold ? "details" : "div", { class: "media" + (fold ? " vfold" : "") }, el(fold ? "summary" : "div", { class: "ttl" }, (m.type === "video" ? "🎬 " : "🎧 ") + (m.title || key)));
   if (!url){ box.append(el("div", { class: "missing" }, "The recording will appear here when your teacher adds the link.")); return box; }
   if (m.newTab){ box.append(el("a", { class: "btn watch", href: url, target: "_blank", rel: "noopener" }, "▶ Watch the video"), el("div", { class: "hint", style: "margin:8px 0 0" }, "The video opens in a new tab.")); return box; }
   const e = toEmbed(url);
@@ -2104,7 +2105,12 @@ const RENDER = {
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     const ol = el("ol", { class: "items build" }); const fields = [];
     ex.items.forEach(([chips, alts], i) => {
-      const f = guard(el("input", { class: "gap", type: "text", "aria-label": "sentence " + (i + 1) }));
+      /* całe zdania: pole wielowierszowe rośnie z odpowiedzią, więc na telefonie nic nie jest ucięte */
+      const f = guard(el("textarea", { class: "gap grow", rows: "1", "aria-label": "sentence " + (i + 1) }));
+      f.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+      const grow = () => { f.style.height = "auto"; if (f.scrollHeight) f.style.height = (f.scrollHeight + f.offsetHeight - f.clientHeight) + "px"; };
+      f.addEventListener("input", grow);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(grow).observe(f);
       f.value = s.v[i] || "";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, alts]);
@@ -2217,9 +2223,10 @@ const RENDER = {
     const placed = ex.cats.map(() => el("div", { class: "sortplaced" })); placed.forEach((p, i) => cols[i].append(p));
     const list = el("ul", { class: "sortlist noselect" }); const rows = [];
     ex.items.forEach(([txt], i) => {
-      const btns = ex.cats.map((c, ci) => { const b = el("button", { type: "button", "aria-pressed": "false" }, c.split(" ")[0]);
+      const btns = ex.cats.map((c, ci) => { const b = el("button", { type: "button", "aria-pressed": "false" }, (w => w === w.toUpperCase() ? w.toLowerCase() : w)(c.split(" ")[0]));
         b.addEventListener("click", () => { s.v[i] = ci; save(); setState(li, ""); paint(); }); return b; });
-      const li = el("li", null, el("span", { class: "t" }, txt), el("span", { class: "tfb" }, btns));
+      /* przełącznik przed wyrażeniem (czyta się „since 10 o’clock”) */
+      const li = el("li", null, el("span", { class: "sortseg" }, btns), el("span", { class: "t" }, txt));
       rows.push([li, btns]); list.append(li);
     });
     function paint(){
@@ -2373,7 +2380,7 @@ const RENDER = {
     r.body.append(wrapFc);
     function drawList(){
       listBox.innerHTML = "";
-      listBox.append(el("div", { class: "fcgrid" }, D().map(c => el("div", { class: "fcitem" }, pic(c), el("div", { class: "fcpl" }, c.pl), el("div", { class: "fcen" }, sayBtn(c.say || c.en), " ", c.en), c.note ? el("div", { class: "fcnote", html: c.note }) : null))));
+      listBox.append(el("div", { class: "fcgrid" }, D().map(c => el("div", { class: "fcitem" }, pic(c), el("div", { class: "fcpl" }, c.pl), el("div", { class: "fcen" }, sayBtn(c.say || c.en), " ", c.enHtml ? el("span", { html: c.enHtml }) : c.en), c.note ? el("div", { class: "fcnote", html: c.note }) : null))));
     }
     if (listB) listB.addEventListener("click", () => { const on = listBox.hidden; listBox.hidden = !on; listB.setAttribute("aria-pressed", on); if (on) drawList(); });
     const D = () => decks[di].cards;
@@ -2385,7 +2392,7 @@ const RENDER = {
     function face(box, parts){ box.innerHTML = ""; parts.filter(Boolean).forEach(p => box.append(p)); }
     function paintCard(c){
       const say = sayBtn(c.say || c.en);
-      const enLine = el("div", { class: "fct" }, c.en);
+      const enLine = c.enHtml ? el("div", { class: "fct", html: c.enHtml }) : el("div", { class: "fct" }, c.en);   /* enHtml = to samo słowo z wyróżnieniem, np. podwójne litery w <u> */
       const plLine = el("div", { class: "fct pl" }, c.pl);
       const note = c.note ? el("div", { class: "fcnote", html: c.note }) : null;
       if (dir === "pl"){ face(front, [pic(c), plLine]); face(back, [enLine, el("div", null, say), note]); }
@@ -3301,4 +3308,16 @@ function ensureMedia(r){ if (r.ex.media && !r.sec.querySelector(".media")) r.bod
   }
   renderSummary(); updateNav();
 })();
+})();
+
+/* czarne emoji (➕ ➖ ✖ ➗) są niewidoczne w trybie ciemnym: owijamy je w .msym, żeby CSS mógł je rozjaśnić (także treści dodawane później) */
+(() => {
+  const RE = /([\u2795\u2796\u2797\u2716]\uFE0F?)/;
+  const wrap = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+    while (w.nextNode()){ const t = w.currentNode, p = t.parentElement; if (p && RE.test(t.nodeValue) && !p.closest(".msym,script,style,option,textarea,svg")) found.push(t); }
+    found.forEach(t => t.replaceWith(...t.nodeValue.split(RE).filter(Boolean).map(x => { if (!RE.test(x)) return document.createTextNode(x); const s = document.createElement("span"); s.className = "msym"; s.textContent = x; return s; })));
+  };
+  wrap(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => wrap(n.nodeType === 3 ? n.parentNode || document.body : n)))).observe(document.body, { childList: true, subtree: true });
 })();

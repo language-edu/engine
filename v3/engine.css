@@ -1534,3 +1534,64 @@ html[data-theme=dark] .bkpre{background:#1b2636;border:1px solid var(--line)}
 html[data-theme=dark] .door{background:#263a55;color:#cfe1f8;box-shadow:inset 0 0 0 2px #3f5d86}
 html[data-theme=dark] .ex.extra .door{background:#3a2947;color:#ecd3f6;box-shadow:inset 0 0 0 2px #6d4a82}
 /* ===== DARK END ===== */
+/* odstęp, gdy film / nagranie stoi pod zadaniem (inaczej przykleja się do przycisków) */
+.ex > .body ~ .media,.ex > .bkrow ~ .media,.ex > .two ~ .media,.ex > .vcols ~ .media{margin-top:16px}
+/* nauczyciel: filmy zwinięte */
+details.media.vfold > summary{cursor:pointer;margin:0}
+details.media.vfold[open] > summary{margin-bottom:8px}
+/* narzędzia nauczyciela: pionowa kolumna przy prawej krawędzi, poza treścią */
+.ttools{flex-direction:column;align-items:stretch;right:6px;bottom:10px;gap:6px;width:60px}
+.ttools button{width:60px;min-height:48px;padding:6px 2px;border-radius:14px;font-size:12px;line-height:1.25}
+body:has(.ttools){padding-bottom:0}
+@media (max-width:1143px){body:has(.ttools){padding-right:68px}}
+@media (max-width:1443px){body.proj:has(.ttools){padding-right:68px}}
+@media (max-width:600px){.ttools{right:3px;bottom:6px;gap:4px;width:44px}.ttools button{width:44px;min-height:44px;padding:4px 0;border-radius:11px;font-size:10.5px}body:has(.ttools),body.proj:has(.ttools){padding-right:49px}.ttools.away{transform:none}}
+ol.talk{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+/* karta gramatyczna: przykłady po lewej, zasady po prawej (bez pustego miejsca) */
+@media (min-width:760px){.gsent:has(> .grules){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;align-items:center}
+.gsent:has(> .grules) > p{grid-column:1}.gsent > .grules{grid-column:2;grid-row:1 / span 8;margin:0}}
+/* tryb ciemny: czarne emoji (➕ ➖ ✖ ➗) i przyciski narzędzi muszą być dobrze widoczne */
+html[data-theme=dark] .msym{filter:brightness(0) invert(.92)}
+html[data-theme=dark] .ttools button{background:#2b3b57;border:1px solid #6b81a8}
+html[data-theme=dark] .ttools button[aria-pressed="true"]{background:var(--key);color:#141c2b}
+html[data-theme=dark] .ttools button.warn{background:var(--warn)}
+.build textarea.gap{width:100%;max-width:520px}
+
+/* nauczyciel: przyciski zadania trzymają się dołu ekranu, gdy ćwiczenie się nie mieści */
+.controls.tstick{position:sticky;bottom:6px;z-index:20;background:var(--card);border-radius:14px;padding:8px;margin:8px -8px -8px;box-shadow:0 2px 14px rgba(0,0,0,.22)}
+@media (max-width:600px){.controls.tstick{gap:6px;padding:6px;margin:10px -6px -6px}.controls.tstick .btn{padding:8px 10px;font-size:14px}}
+@media print{.controls.tstick{position:static}}
+@media (min-width:761px){.two .controls.tstick,.bkrow .controls.tstick{gap:6px}.two .controls.tstick .btn,.bkrow .controls.tstick .btn{padding-left:10px;padding-right:10px;font-size:15px}}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.two > *{min-width:0}.two .lcol .media .watch{max-width:100%;white-space:normal}}
+
+/* przełącznik w ćwiczeniu „sort”: jedna ramka, wybrana opcja wypełniona */
+.sortseg{display:inline-flex;flex:none;gap:2px;padding:3px;border:2px solid var(--line);border-radius:12px}
+.sortseg button{border:0;background:transparent;color:var(--ink);font-family:inherit;font-style:italic;font-weight:800;font-size:16px;line-height:1;min-height:34px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.sortseg button:not([aria-pressed="true"]):hover{background:var(--blue-soft)}
+.sortseg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+/* osie czasu (SVG) w trybie ciemnym: szare i granatowe elementy jaśniej */
+html[data-theme=dark] svg.tl [fill="#5B6878"]{fill:#c3cfe0}
+html[data-theme=dark] svg.tl [fill="#1D2A3A"]{fill:#8ea3c2}
+html[data-theme=dark] svg.tl [stroke="#1D2A3A"]{stroke:#8ea3c2}
+html[data-theme=dark] svg.tl [fill="#2D5B8A"]{fill:#8fbcf5}
+html[data-theme=dark] svg.tl [stroke="#2D5B8A"]{stroke:#8fbcf5}
+/* Grammar reminder: spokojna karta bez kolorowego tła, z cienkim paskiem akcentu */
+details.rule,html[data-theme=dark] details.rule{background:transparent;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px}
+details.rule summary,html[data-theme=dark] details.rule summary{color:var(--ink);font-size:16px;padding:8px 14px}
+.rulebody{padding:0 16px 8px}
+.rulebody > p:not(.tip){margin:0;padding:6px 0;border-top:1px solid var(--line)}
+.rulebody > p:not(.tip) > b:first-child{color:var(--blue)}
+.rulebody p.tip,html[data-theme=dark] .rulebody p.tip{background:transparent;border-radius:0;margin:0;padding:8px 0 2px;border-top:1px solid var(--line);color:var(--muted)}
+.rulebody p.tip b,.rulebody p.tip i{color:var(--ink)}
+html[data-theme=dark] details.rule,html[data-theme=dark] details.rule summary ~ .rulebody{border-color:var(--line)}
+html[data-theme=dark] details.rule{border-left-color:var(--blue)}
+html[data-theme=dark] .rulebody > p:not(.tip) > b:first-child{color:var(--blue-t,#8fbcf5)}
+html[data-theme=dark] details.rule{border-left-color:var(--blue-t,#8fbcf5)}
+details.rule summary,html[data-theme=dark] details.rule summary{background:var(--blue-soft);border-radius:0 8px 8px 0}
+details.rule[open] summary,html[data-theme=dark] details.rule[open] summary{border-radius:0 8px 0 0}
+.rulebody > p:first-child:not(.tip){border-top:0}
+/* nagłówek Grammar reminder na zielono, treść neutralna */
+details.rule{border-left-color:#5a9a55}
+details.rule summary{background:#E6F3E4;color:#24622B}
+html[data-theme=dark] details.rule{border-left-color:#5a9a55}
+html[data-theme=dark] details.rule summary{background:#273d24;color:#cce9cf}

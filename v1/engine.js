@@ -16,7 +16,7 @@ const IMAGES = PAGE.IMAGES || {};
 if (TEACHER_MODE && T.images) Object.assign(IMAGES, T.images);
 const RULES = PAGE.RULES || {};
 const asPlain = (list, extra) => (list || []).map(x => x.group ? x : Object.assign({ plain: true, type: "html" }, extra || {}, x));
-const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer", "qselect"];
+const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer", "qselect", "ticks"];
 const GAME_TYPES = ["reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "picture"];
 const isGame = x => GAME_TYPES.includes(x.type);
 const coll = (list, extra) => asPlain(list, Object.assign({ coll: true }, extra || {}));
@@ -333,7 +333,7 @@ function addControls(r, onCheck, onClear, extraBtns){
     tbtns = [el("button", { class: "btn tsolve", type: "button", onclick: () => solve(false) }, "👁 Show next"),
              el("button", { class: "btn tsolve", type: "button", onclick: () => solve(true) }, "👁 Show all")];
   }
-  const c = el("div", { class: "controls" },
+  const c = el("div", { class: "controls" + (tbtns ? " tstick" : "") },
     el("button", { class: "btn", onclick: onCheck }, "Check"),
     tbtns,
     extraBtns || null,
@@ -837,7 +837,8 @@ function toEmbed(u){
 }
 function mediaBlock(key){
   const m = CONFIG.media[key] || {}; const url = (m.url || "").trim();
-  const box = el("div", { class: "media" }, el("div", { class: "ttl" }, (m.type === "video" ? "🎬 " : "🎧 ") + (m.title || key)));
+  const fold = TEACHER_MODE && m.type === "video";   /* nauczyciel: film zwinięty, rozwija się po kliknięciu tytułu */
+  const box = el(fold ? "details" : "div", { class: "media" + (fold ? " vfold" : "") }, el(fold ? "summary" : "div", { class: "ttl" }, (m.type === "video" ? "🎬 " : "🎧 ") + (m.title || key)));
   if (!url){ box.append(el("div", { class: "missing" }, "The recording will appear here when your teacher adds the link.")); return box; }
   if (m.newTab){ box.append(el("a", { class: "btn watch", href: url, target: "_blank", rel: "noopener" }, "▶ Watch the video"), el("div", { class: "hint", style: "margin:8px 0 0" }, "The video opens in a new tab.")); return box; }
   const e = toEmbed(url);
@@ -1805,7 +1806,12 @@ const RENDER = {
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     const ol = el("ol", { class: "items build" }); const fields = [];
     ex.items.forEach(([chips, alts], i) => {
-      const f = guard(el("input", { class: "gap", type: "text", "aria-label": "sentence " + (i + 1) }));
+      /* całe zdania: pole wielowierszowe rośnie z odpowiedzią, więc na telefonie nic nie jest ucięte */
+      const f = guard(el("textarea", { class: "gap grow", rows: "1", "aria-label": "sentence " + (i + 1) }));
+      f.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+      const grow = () => { f.style.height = "auto"; if (f.scrollHeight) f.style.height = (f.scrollHeight + f.offsetHeight - f.clientHeight) + "px"; };
+      f.addEventListener("input", grow);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(grow).observe(f);
       f.value = s.v[i] || "";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, alts]);
@@ -2824,4 +2830,16 @@ const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", 
   }
   renderSummary(); updateNav();
 })();
+})();
+
+/* czarne emoji (➕ ➖ ✖ ➗) są niewidoczne w trybie ciemnym: owijamy je w .msym, żeby CSS mógł je rozjaśnić (także treści dodawane później) */
+(() => {
+  const RE = /([\u2795\u2796\u2797\u2716]\uFE0F?)/;
+  const wrap = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+    while (w.nextNode()){ const t = w.currentNode, p = t.parentElement; if (p && RE.test(t.nodeValue) && !p.closest(".msym,script,style,option,textarea,svg")) found.push(t); }
+    found.forEach(t => t.replaceWith(...t.nodeValue.split(RE).filter(Boolean).map(x => { if (!RE.test(x)) return document.createTextNode(x); const s = document.createElement("span"); s.className = "msym"; s.textContent = x; return s; })));
+  };
+  wrap(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => wrap(n.nodeType === 3 ? n.parentNode || document.body : n)))).observe(document.body, { childList: true, subtree: true });
 })();
