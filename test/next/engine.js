@@ -1212,7 +1212,7 @@ const RENDER = {
       p.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); p.click(); } });
       pEls[L] = p; pics.append(p);
     });
-    r.body.append(el("div", { class: "match" }, words, pics));
+    r.body.append(el("div", { class: "match" + (ex.big ? " big" : "") }, words, pics));   /* big: duże obrazki nad listą, po cols w rzędzie (także na telefonie) */
     paint();
     r.solvers = () => ex.words.map((w, i) => () => { assign(i, ex.key[i]); setState(wEls[i], "ok"); });
     addControls(r, () => {
@@ -1231,7 +1231,7 @@ const RENDER = {
     /* krótkie pozycje (np. „meet →”) w 8+ wierszach: dwie kolumny, numer i słowo w stałych kolumnach, pola równo */
     const shortList = ex.items.length >= 8 && !ex.cls && ex.items.every(it => (String(it[0]).replace(/<[^>]*>/g, "").length + String(it[2] || "").length) <= 20);
     /* pole na końcu polecenia („She / like / COOK (+) →”): polecenia w jednej kolumnie, pola równe i w jednej linii; luka w środku zdania: wszystkie pola tej samej szerokości */
-    const endGap = !shortList && !ex.cls && ex.items.every(it => !it[2]);
+    const endGap = !shortList && !ex.cls && ex.items.every(it => /^\s*[.?!]?\s*$/.test(it[2] || ""));   /* sama kropka po luce też się liczy: pola równo, bez kropki */
     const sameW = Math.max(...ex.items.map(it => fitCh(it[1]) || 11));
     const ol = el("ol", { class: "items noselect" + (ex.cls ? " " + ex.cls : "") + (shortList ? " short" : "") + (endGap ? " aligned" : "") }); const fields = [];
     ex.items.forEach((it, i) => {
@@ -1239,7 +1239,7 @@ const RENDER = {
       f.value = s.v[i] || ""; f.style.width = "min(" + (ex.cls ? (fitCh(it[1]) || 11) : sameW) + "ch, 100%)";
       f.addEventListener("input", () => { s.v[i] = f.value; save(); setState(f, ""); });
       fields.push([f, it[1].flatMap(x => String(x).split("|").map(t => t.trim()))]);   /* „a|b” = dwie poprawne odpowiedzi */
-      ol.append(el("li", null, it[0], f, it[2]));
+      ol.append(el("li", null, it[0], f, endGap ? null : it[2]));
     });
     if (shortList){ const n = ex.items.length, c = n >= 13 ? 3 : 2; ol.style.setProperty("--c", c); ol.style.setProperty("--r", Math.ceil(n / c)); }   /* 13+ pozycji: 3 kolumny po ~5; mniej: 2 kolumny */
     r.body.append(ol);

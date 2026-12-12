@@ -103,6 +103,10 @@ ol.items.nonum{list-style:none;padding-left:0}
 .pic.used{opacity:.45}
 .pic.sel{border-color:var(--blue);background:var(--blue-soft);opacity:1}
 .pic .usedby{position:absolute;top:4px;right:6px;font-size:13px;font-weight:800;color:var(--blue)}
+.match.big{grid-template-columns:1fr;gap:14px}
+.match.big .words{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.match.big .pics{order:-1;position:static;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))!important}
+.match.big .pic img{max-width:none;max-height:none}
 @media (max-width:700px){
   .match{grid-template-columns:1fr}
   .pics{grid-template-columns:repeat(4,1fr)!important}
