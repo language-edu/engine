@@ -17,7 +17,7 @@ if (TEACHER_MODE && T.images) Object.assign(IMAGES, T.images);
 const RULES = PAGE.RULES || {};
 const asPlain = (list, extra) => (list || []).map(x => x.group ? x : Object.assign({ plain: true, type: "html" }, extra || {}, x));
 const TWO_COL = ["order", "tf", "patterns", "pick", "choose", "pickanswer", "qselect", "ticks"];
-const GAME_TYPES = ["reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "picture"];
+const GAME_TYPES = ["reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "picture", "hide"];
 const isGame = x => GAME_TYPES.includes(x.type);
 const coll = (list, extra) => asPlain(list, Object.assign({ coll: true }, extra || {}));
 const WARM = (T.warmup || []).filter(x => !isGame(x) && x.type !== "hook");
@@ -1295,7 +1295,7 @@ const RENDER = {
      numer po lewej, dopisek (np. "TV") po prawej od pola; cols = liczba kolumn jak w książce; round = zdjęcia jako pełne koła 1:1 */
   photowords(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
-    const grid = el("div", { class: "pw", style: "--cols:" + (ex.cols || 3) }); const fields = [];
+    const grid = el("div", { class: "pw" + (ex.icons ? " icons" : ""), style: "--cols:" + (ex.cols || 3) }); const fields = [];
     ex.items.forEach(([img, pat, ans, after], i) => {
       const f = guard(el("input", { class: "gap", type: "text", placeholder: pat, "aria-label": "word " + (i + 1) }));
       f.value = s.v[i] || "";
@@ -1458,6 +1458,133 @@ const RENDER = {
     paint();
     r.solvers = () => ex.parts.map(([, alts], i) => () => { if (!s.found.includes(i)){ s.found.push(i); save(); paint(); } fill(fields[i][0], alts); });
     addControls(r, () => gradeFields(r, fields), () => { s.v = {}; s.found = []; start = null; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); paint(); });
+  },
+
+  /* --- swap: dymki z pomieszanym szykiem; klik w dwa fragmenty zamienia je miejscami.
+     lines: [{ who: "A", w: [fragmenty w kolejności z książki], k: [poprawna kolejność], p: [znaki po każdym miejscu] }] --- */
+  swap(r){
+    const ex = r.ex, s = st(ex.id); s.o = s.o || {};
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const low = t => /^(I|OK|Elgin|Road)\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
+    const chat = el("div", { class: "chat" }), box = el("div", { class: "bbls swapbox noselect" }, chat), rows = [];
+    ex.lines.forEach((L, li) => {
+      const bbl = el("div", { class: "bbl swl" });
+      const row = el("div", { class: "msg" + (L.who !== ex.lines[0].who ? " me" : "") }, el("span", { class: "who" }, L.who), bbl);
+      let sel = null, dragged = false;
+      const cur = () => s.o[li] || L.w;
+      const paint = () => {
+        bbl.innerHTML = "";
+        const o = cur();
+        o.forEach((t, i) => {
+          const start = i === 0 || /[.?!]\s*$/.test(o[i - 1] + (L.p[i - 1] || ""));
+          const b = el("button", { type: "button", class: "swc" + (sel === i ? " sel" : "") }, start ? cap(t) : low(t));
+          const change = n => { s.o[li] = n; sel = null; save(); row.classList.remove("st-ok", "st-bad"); };
+          b.addEventListener("click", () => {
+            if (dragged) return;
+            if (sel == null || sel === i){ sel = sel === i ? null : i; } else { const n = cur().slice(); [n[sel], n[i]] = [n[i], n[sel]]; change(n); }
+            paint();
+          });
+          /* przeciąganie (mysz i palec): słowo idzie za wskaźnikiem i wskakuje w miejsce słowa, na które je upuścisz */
+          b.addEventListener("pointerdown", e => {
+            if (e.button) return;
+            dragged = false;
+            const x0 = e.clientX, y0 = e.clientY; let over = null;
+            const move = ev => {
+              const dx = ev.clientX - x0, dy = ev.clientY - y0;
+              if (!dragged && Math.hypot(dx, dy) < 6) return;
+              dragged = true; ev.preventDefault();
+              b.classList.add("drag"); b.style.transform = "translate(" + dx + "px," + dy + "px)";
+              const all = [...bbl.querySelectorAll(".swc")];
+              const t = all.find(c => { if (c === b) return false; const q = c.getBoundingClientRect(); return ev.clientX >= q.left && ev.clientX <= q.right && ev.clientY >= q.top && ev.clientY <= q.bottom; });
+              over = t ? all.indexOf(t) : null;
+              all.forEach((c, k) => c.classList.toggle("over", k === over));
+            };
+            const up = ev => {
+              removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+              if (!dragged) return;
+              if (ev.type === "pointerup" && over != null){ const n = cur().slice(); n.splice(over, 0, n.splice(i, 1)[0]); change(n); }
+              paint(); setTimeout(() => dragged = false, 0);
+            };
+            addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+          });
+          b.addEventListener("dragstart", e => e.preventDefault());
+          bbl.append(b, (L.p[i] || "") + " ");
+        });
+      };
+      paint(); chat.append(row);
+      rows.push({ row, ok: () => cur().map(x => x.toLowerCase()).join("|") === L.k.map(x => x.toLowerCase()).join("|"),
+        fix: () => { s.o[li] = L.k.slice(); sel = null; save(); paint(); row.classList.add("st-ok"); }, reset: () => { delete s.o[li]; sel = null; save(); paint(); row.classList.remove("st-ok", "st-bad"); }, wrong: L.w.join("|") !== L.k.join("|") });
+    });
+    r.body.append(box);
+    r.solvers = () => rows.filter(x => x.wrong).map(x => x.fix);
+    addControls(r, () => {
+      let ok = 0; const W = rows.filter(x => x.wrong);
+      rows.forEach(x => { const g = x.ok(); x.row.classList.remove("st-ok", "st-bad"); if (x.wrong && g){ ok++; x.row.classList.add("st-ok"); } else if (!g) x.row.classList.add("st-bad"); });
+      report(r, ok, W.length, new Set(), rows.some(x => !x.ok()));
+    }, () => rows.forEach(x => x.reset()));
+  },
+
+  /* --- jigsaw: kawałki puzzli; klik w lewy i prawy kawałek składa wyraz. words: [[początek, koniec]], left/right = kolejność na ekranie --- */
+  jigsaw(r){
+    const ex = r.ex, s = st(ex.id); s.f = s.f || [];
+    let sel = null;
+    const tray = el("div", { class: "jg noselect" }), list = el("ol", { class: "jgl" }), msg = el("div", { class: "jgm", role: "status" });
+    const paint = () => {
+      tray.innerHTML = ""; list.innerHTML = "";
+      const used = s.f.map(i => ex.words[i]);
+      const col = (parts, side) => el("div", { class: "jgc" }, parts.map(t => {
+        const gone = used.some(w => w[side] === t);
+        const b = el("button", { type: "button", class: "jgp s" + side + (sel && sel.t === t ? " sel" : "") + (gone ? " gone" : "") }, t);
+        b.disabled = gone;
+        b.addEventListener("click", () => {
+          msg.textContent = "";
+          if (!sel || sel.side === side){ sel = sel && sel.t === t ? null : { t, side }; paint(); return; }
+          const a = side === 1 ? sel.t : t, z = side === 1 ? t : sel.t;
+          const i = ex.words.findIndex(w => w[0] === a && w[1] === z); sel = null;
+          if (i >= 0){ s.f.push(i); save(); paint(); if (s.f.length === ex.words.length) done(); }
+          else { paint(); msg.textContent = "✗ " + a + z + " – try again."; }
+        });
+        return b;
+      }));
+      tray.append(col(ex.left, 0), col(ex.right, 1));
+      for (let k = 0; k < ex.words.length; k++){ const w = s.f[k] != null ? ex.words[s.f[k]] : null; list.append(el("li", { class: w ? "ok" : "" }, w ? w[0] + w[1] : "")); }
+    };
+    const done = () => { r.score.textContent = ex.words.length + " / " + ex.words.length; S.kw[ex.id] = true; save(); showKw(r); showFb(r, "ok", "Well done! Everything is correct."); };
+    r.body.append(tray, msg, list); paint();
+    r.solvers = () => ex.words.map((w, i) => () => { if (!s.f.includes(i)){ s.f.push(i); save(); paint(); } });
+    addControls(r, () => { if (s.f.length === ex.words.length) done(); else { r.score.textContent = s.f.length + " / " + ex.words.length; showFb(r, "bad", "Make all the words first."); } },
+      () => { s.f = []; sel = null; save(); paint(); msg.textContent = ""; });
+  },
+
+  /* --- 🎮 ukryj ptaka: img, spots: [[x%, y%, "nazwa miejsca"]], icon; klasa zgaduje pytaniami yes/no --- */
+  hide(r){
+    const ex = r.ex, icon = ex.icon || "🐦";
+    let at = null, n = 0, found = false, choose = false, peek = false;
+    const wrap = el("div", { class: "hdw noselect" }, el("img", { src: IMAGES[ex.img] || ex.img, alt: "", draggable: "false" }));
+    const status = el("div", { class: "xost", role: "status" });
+    const dots = ex.spots.map((sp, i) => {
+      const b = el("button", { type: "button", class: "hds", style: "left:" + sp[0] + "%;top:" + sp[1] + "%", "aria-label": sp[2] });
+      b.addEventListener("click", () => {
+        if (choose){ at = i; choose = false; peek = false; n = 0; found = false; draw("Hidden! Ask: Is it in the…?"); return; }
+        if (at == null){ draw("First hide the bird."); return; }
+        if (found) return;
+        n++; if (i === at){ found = true; draw("🎉 Yes! It's " + sp[2] + ". Questions: " + n); }
+        else { b.classList.add("no"); draw("No, it isn't " + sp[2] + "."); }
+      });
+      wrap.append(b); return b;
+    });
+    function draw(t){ status.textContent = t; dots.forEach((b, i) => { b.textContent = (found || peek) && i === at ? icon : (b.classList.contains("no") ? "✗" : ""); b.classList.toggle("bird", (found || peek) && i === at); }); }
+    const clear = () => { dots.forEach(b => b.classList.remove("no")); n = 0; found = false; peek = false; };
+    const bH = el("button", { class: "btn", type: "button" }, "🎲 Hide the " + (ex.what || "bird"));
+    bH.addEventListener("click", () => { clear(); choose = false; at = Math.floor(Math.random() * ex.spots.length); draw("Hidden! Ask: Is it in the…?"); });
+    const bC = el("button", { class: "btn ghost", type: "button" }, "✋ A student hides it");
+    bC.addEventListener("click", () => { clear(); at = null; choose = true; draw("Don't look! Click a circle to hide the bird."); });
+    const bP = el("button", { class: "btn tsolve", type: "button" }, "👁 Peek");
+    bP.addEventListener("click", () => { if (at == null) return; peek = !peek; draw(peek ? "It's " + ex.spots[at][2] + "." : "Hidden again."); });
+    const bR = el("button", { class: "btn ghost", type: "button" }, "↺ Reset");
+    bR.addEventListener("click", () => { clear(); at = null; choose = false; draw("Press Hide to start."); });
+    r.body.append(status, wrap, el("div", { class: "controls" }, bH, bC, bP, bR));
+    draw("Press Hide to start.");
   },
 
   /* --- puzzle: paski obrazka do ułożenia w ramkach (np. dwa ogrody). pieces: [[img, grupa]], groups: ["nazwa", …];
@@ -1826,6 +1953,7 @@ const RENDER = {
       const f = ch ? el("select", { class: "pasel gapsel", "aria-label": "gap " + n }, el("option", { value: "" }, "—"), ch.map(o => el("option", { value: o }, o)))
                    : guard(el("input", { class: "gap", type: "text", "aria-label": "gap " + n }));
       if (!ch){ const kk = ex.answers || keyFromConfig(ex.keyFrom), w = kk && fitCh(String(kk[n - 1] || "").split("|")); f.style.width = (ex.widths && ex.widths[n]) || (w ? fitW(w) : "11ch"); }
+      if (!ch && ex.ph && ex.ph[n]) f.placeholder = ex.ph[n];
       f.value = s.v[n] || "";
       const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
@@ -1842,7 +1970,7 @@ const RENDER = {
         const bbl = el("div", { class: "bbl" }); while (row.firstChild) bbl.append(row.firstChild);
         bbl.querySelectorAll("sup").forEach(sp => {   /* numer luki jako podpowiedź w polu zamiast górnego indeksu */
           const f = sp.nextElementSibling, n = sp.textContent; sp.remove();
-          if (f && f.tagName === "INPUT") f.placeholder = n; else if (f && f.tagName === "SELECT") f.options[0].textContent = n + "  …";
+          if (f && f.tagName === "INPUT") f.placeholder = f.placeholder || n; else if (f && f.tagName === "SELECT") f.options[0].textContent = n + "  …";
         });
         row.className = "msg" + (who === "Y" || (who.length > 1 && who !== chat.dataset.first) ? " me" : "") + (prev === who ? " same" : "");
         row.append(el("span", { class: "who", title: who }, who.length > 3 ? who[0] : who), bbl);
@@ -3213,7 +3341,7 @@ function copyText(t){
 /* ===================== STRONA ===================== */
 const LEGAL_PL = '<b>Nota prawna.</b> Niniejsza strona stanowi pomoc dydaktyczną przygotowaną wyłącznie na potrzeby prowadzonych zajęć z języka angielskiego i jest przeznaczona do niekomercyjnego użytku przez uczniów w ramach procesu nauczania. Zamieszczone fragmenty tekstów, ilustracje, nagrania oraz odesłania do materiałów audiowizualnych pochodzą z podręczników i materiałów wykorzystywanych na zajęciach i zostały użyte w ograniczonym zakresie, wyłącznie w celach dydaktycznych i ilustracyjnych, w granicach dozwolonego użytku przewidzianego w ustawie z dnia 4 lutego 1994 r. o prawie autorskim i prawach pokrewnych. Wszelkie prawa autorskie i pokrewne do tych materiałów przysługują ich właścicielom. Strona nie jest powiązana z wydawcami ani przez nich autoryzowana. Dalsze rozpowszechnianie, kopiowanie lub wykorzystywanie jej zawartości, w tym w celach komercyjnych, bez zgody uprawnionych jest niedozwolone. Strona nie gromadzi danych osobowych; postępy ucznia są zapisywane wyłącznie lokalnie w przeglądarce. Jeżeli uważasz, że zamieszczony materiał narusza Twoje prawa, skontaktuj się z nauczycielem prowadzącym, a materiał zostanie niezwłocznie usunięty.';
 const LEGAL_EN = '<b>Legal notice.</b> This page is a teaching aid prepared solely for English lessons and is intended for non-commercial use by students as part of the learning process. Any text excerpts, illustrations, recordings and links to audiovisual materials included herein originate from coursebooks and materials used in class and are reproduced to a limited extent, exclusively for educational and illustrative purposes, within the scope of permitted use under the Polish Act of 4 February 1994 on Copyright and Related Rights. All copyright and related rights in such materials remain with their respective owners. This page is not affiliated with, endorsed by or authorised by the publishers. Any further distribution, copying or use of its content, including for commercial purposes, without the consent of the rights holders is not permitted. This page does not collect personal data; student progress is stored only locally in the browser. If you believe that any material published here infringes your rights, please contact the teacher, and the material will be removed without delay.';
-const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", "talk", "reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "qr", "picture", "toolbtns", "mywords", "myfour", "myodd", "mypicture", "talkbank", "score", "dice", "wheel", "lessons", "talkmedia", "mylinks", "hook"];
+const PLAIN_TYPES = ["reading", "comic", "note", "video", "html", "flashcards", "talk", "reveal", "timed", "oddone", "spotdiff", "findfour", "xo", "race", "five", "qr", "picture", "hide", "toolbtns", "mywords", "myfour", "myodd", "mypicture", "talkbank", "score", "dice", "wheel", "lessons", "talkmedia", "mylinks", "hook"];
 
 (function init(){
   const B = document.body;
