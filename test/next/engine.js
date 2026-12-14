@@ -1556,6 +1556,73 @@ const RENDER = {
       () => { s.f = []; sel = null; save(); paint(); msg.textContent = ""; });
   },
 
+  /* --- crossword: words: [{ n, dir: "across"|"down", row, col, answer, icon: imgKey }]; litery w kratkach albo całe słowo w polu pod siatką --- */
+  crossword(r){
+    const ex = r.ex, s = st(ex.id); s.c = s.c || {};
+    const key = (y, x) => y + "," + x;
+    const cellsOf = w => [...w.answer.replace(/ /g, "")].map((ch, i) => ({ k: w.dir === "down" ? key(w.row + i, w.col) : key(w.row, w.col + i), ch: ch.toLowerCase() }));
+    const words = ex.words.map(w => Object.assign({ cells: cellsOf(w) }, w));
+    const sol = {}; words.forEach(w => w.cells.forEach(c => sol[c.k] = c.ch));
+    const rows = 1 + Math.max(...Object.keys(sol).map(k => +k.split(",")[0])), cols = 1 + Math.max(...Object.keys(sol).map(k => +k.split(",")[1]));
+    const grid = el("div", { class: "cw noselect", style: "--cols:" + cols });
+    const els = {}, marks = {};
+    let cur = words[0], pos = 0;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++){
+      const k = key(y, x);
+      if (!(k in sol)){ grid.append(el("span", { class: "cwx" })); continue; }
+      const start = words.find(w => w.cells[0].k === k);
+      const b = el("button", { type: "button", class: "cwc", "aria-label": "row " + (y + 1) + ", column " + (x + 1) }, start ? el("small", null, String(start.n)) : null, el("b"));
+      b.addEventListener("click", () => {
+        const at = words.filter(w => w.cells.some(c => c.k === k));
+        const w = at.length > 1 && cur === at[0] && cur.cells[pos].k === k ? at[1] : (at.includes(cur) ? cur : at[0]);
+        select(w, w.cells.findIndex(c => c.k === k));
+      });
+      b.addEventListener("keydown", e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^[a-zA-Z]$/.test(e.key)){ e.preventDefault(); put(cur.cells[pos].k, e.key.toLowerCase()); select(cur, Math.min(pos + 1, cur.cells.length - 1)); }
+        else if (e.key === "Backspace"){ e.preventDefault(); const had = s.c[cur.cells[pos].k]; if (!had && pos > 0) pos--; put(cur.cells[pos].k, ""); select(cur, pos); }
+      });
+      els[k] = b; grid.append(b);
+    }
+    const lab = el("label", { class: "cwlab" }), input = guard(el("input", { type: "text", class: "cwin", autocomplete: "off", autocapitalize: "off", spellcheck: "false" }));
+    input.addEventListener("input", () => {
+      const t = input.value.toLowerCase().replace(/[^a-z]/g, "");
+      cur.cells.forEach((c, i) => { if (t[i]) put(c.k, t[i]); else if (words.filter(w => w.cells.some(d => d.k === c.k)).length === 1) put(c.k, ""); });
+      paint();
+    });
+    const list = el("div", { class: "cwclues noselect" }, ["across", "down"].map(d => el("div", { class: "cwgrp" }, el("b", null, d === "across" ? "Across →" : "Down ↓"),
+      words.filter(w => w.dir === d).map(w => {
+        const b = el("button", { type: "button", class: "cwclue", "data-n": String(w.n) }, el("span", { class: "n" }, String(w.n)), w.icon ? el("img", { src: IMAGES[w.icon] || w.icon, alt: "picture " + w.n, draggable: "false" }) : el("span", null, w.clue || ""));
+        b.addEventListener("click", () => { select(w, 0); input.focus(); });
+        marks[w.n] = b; return b;
+      }))));
+    function prefix(w){ let t = ""; for (const c of w.cells){ if (!s.c[c.k]) break; t += s.c[c.k]; } return t; }
+    function put(k, ch){ if (ch) s.c[k] = ch; else delete s.c[k]; save(); words.forEach(w => setState(marks[w.n], "")); Object.values(els).forEach(b => setState(b, "")); paint(); }
+    function select(w, i){ cur = w; pos = i; input.value = prefix(w); paint(); if (els[w.cells[i].k] === document.activeElement || document.activeElement !== input) els[w.cells[i].k].focus({ preventScroll: true }); if (window.matchMedia("(pointer: coarse)").matches) input.focus({ preventScroll: true }); }
+    function paint(){
+      for (const k in els){
+        els[k].querySelector("b").textContent = s.c[k] || "";
+        els[k].classList.toggle("hl", cur.cells.some(c => c.k === k));
+        els[k].classList.toggle("at", cur.cells[pos] && cur.cells[pos].k === k);
+      }
+      words.forEach(w => marks[w.n].classList.toggle("sel", w === cur));
+      lab.textContent = cur.n + " " + cur.dir + " (" + cur.cells.length + " letters):";
+      input.maxLength = cur.cells.length + 3;
+    }
+    r.body.append(list, grid, el("div", { class: "cwbar" }, lab, input));
+    input.value = prefix(cur); paint();
+    r.solvers = () => words.map(w => () => { w.cells.forEach(c => { s.c[c.k] = c.ch; }); save(); cur = w; pos = 0; input.value = w.answer.replace(/ /g, ""); paint(); setState(marks[w.n], "ok"); });
+    addControls(r, () => {
+      let ok = 0;
+      words.forEach(w => {
+        const good = w.cells.every(c => s.c[c.k] === c.ch); if (good) ok++;
+        setState(marks[w.n], good ? "ok" : "bad");
+      });
+      for (const k in els) if (s.c[k]) setState(els[k], s.c[k] === sol[k] ? "ok" : "bad");
+      report(r, ok, words.length, new Set(), ok < words.length);
+    }, () => { s.c = {}; save(); input.value = ""; words.forEach(w => setState(marks[w.n], "")); Object.values(els).forEach(b => setState(b, "")); paint(); });
+  },
+
   /* --- 🎮 ukryj ptaka: img, spots: [[x%, y%, "nazwa miejsca"]], icon; klasa zgaduje pytaniami yes/no --- */
   hide(r){
     const ex = r.ex, icon = ex.icon || "🐦";
