@@ -853,3 +853,6 @@ html[data-theme=dark] details.rule summary{background:#273d24;color:#cce9cf}
 .media:has(iframe.audio) a.btn.ghost.watch:hover{color:var(--blue)}
 html[data-theme=dark] .media:has(iframe.audio) a.btn.ghost.watch{color:#b4c3da}
 html[data-theme=dark] .media:has(iframe.audio) a.btn.ghost.watch:hover{color:#d6e4fa}
+.gw{white-space:nowrap}
+.gw>input.gap,.gw>select.gapsel{max-width:calc(100% - 3ch)}
+.items.open.nonum{list-style:none;padding-left:0}

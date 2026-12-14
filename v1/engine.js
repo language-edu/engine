@@ -1213,7 +1213,7 @@ const RENDER = {
         f.style.width = w ? fitW(w) : "11ch"; f.value = s.v[n] || "";
         f.addEventListener("input", () => { s.v[n] = f.value; save(); setState(f, ""); });
         fields.push([f, n]);
-        p.append(el("sup", null, String(n)), f);
+        p.append(el("span", { class: "gw" }, el("sup", null, String(n)), f));
       });
       body.append(p);
     });
@@ -1728,7 +1728,7 @@ const RENDER = {
       f.value = s.v[n] || "";
       const onv = () => { s.v[n] = f.value; save(); setState(f, ""); };
       f.addEventListener("input", onv); if (ch) f.addEventListener("change", onv);
-      fields.push([f, n]); line.append(el("sup", null, String(n)), f);
+      fields.push([f, n]); line.append(el("span", { class: "gw" }, el("sup", null, String(n)), f));
     });
     r.body.append(box);
     r.solvers = () => { const key = ex.answers || keyFromConfig(ex.keyFrom) || []; return fields.map(([f, n]) => () => fill(f, String(key[n - 1] || "").split("|").map(x => x.trim()))); };
@@ -1742,7 +1742,9 @@ const RENDER = {
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     if (ex.media) r.body.append(mediaBlock(ex.media));
     if (ex.textLink) r.body.append(el("p", { class: "hint" }, "You can find the text ", el("a", { class: "textlink", href: "#ex-" + ex.textLink }, "here"), "."));
-    const ol = el("ol", { class: "items open" }); const fields = [];
+    /* gdy autor sam numeruje polecenia („1. …”, obok nich „Answer:”), lista nie dodaje drugiej numeracji */
+    const own = ex.items.some(q => /^\s*\d+[.)]\s/.test(String(q)));
+    const ol = el("ol", { class: "items open" + (own ? " nonum" : "") }); const fields = [];
     ex.items.forEach((q, i) => {
       /* pole wielowierszowe (textarea) rośnie razem z odpowiedzią, więc nic nie jest ucięte ani przewijane */
       const f = guard(el("textarea", { class: "gap grow", rows: "1", "aria-label": "answer " + (i + 1) }));

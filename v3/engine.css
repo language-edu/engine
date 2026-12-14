@@ -1693,3 +1693,6 @@ html[data-theme=dark] .cwc.at{background:#534718}
 html[data-theme=dark] .cwc.st-ok{background:#223b2c;border-color:#a0e3bb}
 html[data-theme=dark] .cwc.st-bad{background:#3b1717}
 html[data-theme=dark] .cwin{background:#17212f;color:#e0e6ee}
+.gw{white-space:nowrap}
+.gw>input.gap,.gw>select.gapsel{max-width:calc(100% - 3ch)}
+.items.open.nonum{list-style:none;padding-left:0}
