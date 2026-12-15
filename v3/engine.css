@@ -1360,6 +1360,7 @@ html[data-theme=dark] .tmcover{background:#0b121c}
 html[data-theme=dark] .ooi{background:#17212f}
 html[data-theme=dark] .sdc{box-shadow:0 0 0 2px #303030}
 html[data-theme=dark] .fft{background:#36362b}
+html[data-theme=dark] .fft.sel{background:#e7b25c;color:#1d1c16;box-shadow:0 0 0 3px #fff}
 html[data-theme=dark] .xoc{background:#17212f}
 html[data-theme=dark] .xoc.act{border-color:var(--blue-t)}
 html[data-theme=dark] .xoc.t0{color:var(--roof-t)}
