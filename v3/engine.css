@@ -572,6 +572,12 @@ body.proj .fc{max-width:760px}
 .rcs{height:34px;border-radius:6px;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-size:20px}
 .rcs.on.t0{color:var(--roof)}.rcs.on.t1{color:var(--blue)}.rcs.on.t2{color:var(--ok)}
 .rcs.fin{background:#FFF3D6}
+.rcs.on.t3{color:#8a4fb3}
+.rctop{display:flex;align-items:center;gap:14px;margin-bottom:8px}.rctop .xost{margin:0}
+.rcdice{flex:none;width:76px;height:76px;display:grid;place-items:center;font:800 48px "Baloo 2",sans-serif;border:4px solid var(--line);border-radius:18px;background:#fff;color:var(--ink)}
+.rcdice.has{border-color:var(--blue);color:var(--blue);animation:pop .3s}
+@keyframes pop{0%{transform:scale(.6) rotate(-20deg)}100%{transform:none}}
+.rctc{display:inline-flex;align-items:center;gap:6px;margin-left:auto}.rctc .btn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .fivecat{font:800 clamp(28px,6vw,46px) "Baloo 2","Nunito",sans-serif;color:var(--blue);margin:6px 0}
 .fivesb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .qrbox{width:min(260px,70vw);background:#fff;padding:8px;border-radius:10px;border:2px solid var(--line)}
@@ -1370,6 +1376,9 @@ html[data-theme=dark] .rcs{background:#17212f}
 html[data-theme=dark] .rcs.on.t0{color:var(--roof-t)}
 html[data-theme=dark] .rcs.on.t1{color:var(--blue-t)}
 html[data-theme=dark] .rcs.fin{background:#4b3c16}
+html[data-theme=dark] .rcdice{background:#17212f}
+html[data-theme=dark] .rcdice.has{color:var(--blue-t);border-color:var(--blue-t)}
+html[data-theme=dark] .rcs.on.t3{color:#c79bea}
 html[data-theme=dark] .fivecat{color:var(--blue-t)}
 html[data-theme=dark] .qrbox{background:#17212f}
 html[data-theme=dark] .qrbig{background:#17212f}

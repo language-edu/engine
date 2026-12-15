@@ -2899,12 +2899,17 @@ const RENDER = {
 
   /* --- 🎮 wyścig drużyn: from, teams: ["Team 1","Team 2"], steps: 10 --- */
   race(r){
-    const ex = r.ex, steps = ex.steps || 10; let names = ex.teams || ["Team 1", "Team 2"];
+    const ex = r.ex, steps = ex.steps || 20, BASE = ["Team A", "Team B", "Team C", "Team D"];
+    const teamNames = n => Array.from({ length: n }, (_, i) => (ex.teams && ex.teams[i]) || BASE[i]);
+    let count = Math.min(4, Math.max(2, (ex.teams || []).length || 2)), names = teamNames(count);
     let pos, turn, dice, queue;
     const board = el("div", { class: "rcb" }), status = el("div", { class: "xost" }), P = cardPrompt();
+    const die = el("div", { class: "rcdice" }, "🎲"), top = el("div", { class: "rctop" }, die, status);
     const roll = el("button", { class: "btn", type: "button" }, "🎲 Roll");
     const ok = el("button", { class: "btn ok", type: "button" }, "✓ Correct"), no = el("button", { class: "btn no", type: "button" }, "✗ Wrong");
-    function reset(){ names = FILTER_MODE === "1:1" ? ["Teacher", "Student"] : (ex.teams || ["Team 1", "Team 2"]); pos = names.map(() => 0); turn = 0; dice = null; queue = []; P.set(null); draw(); }
+    const tc = el("span", { class: "rctc" }, el("span", { class: "score" }, "Teams:"));
+    const tcb = [2, 3, 4].map(n => { const b = el("button", { class: "btn ghost small", type: "button" }, String(n)); b.addEventListener("click", () => { count = n; reset(); }); tc.append(b); return b; });
+    function reset(){ names = FILTER_MODE === "1:1" ? ["Teacher", "Student"] : teamNames(count); pos = names.map(() => 0); turn = 0; dice = null; queue = []; P.set(null); tc.hidden = FILTER_MODE === "1:1"; tcb.forEach((b, i) => b.classList.toggle("on", i + 2 === count)); draw(); }
     window.addEventListener("teacher-filter", reset);
     function draw(){
       board.innerHTML = "";
@@ -2912,13 +2917,14 @@ const RENDER = {
         el("div", { class: "rctrack", style: "--n:" + (steps + 1) }, [...Array(steps + 1).keys()].map(i => el("span", { class: "rcs" + (i === pos[ti] ? " on t" + ti : "") + (i === steps ? " fin" : "") }, i === steps ? "🏁" : (i === pos[ti] ? "●" : "")))))));
       const w = pos.findIndex(p => p >= steps);
       status.textContent = w >= 0 ? "🏆 " + names[w] + " wins!" : names[turn] + (dice ? " rolled " + dice + " – answer!" : " – roll the dice");
+      die.textContent = dice || "🎲"; die.classList.toggle("has", !!dice);
       roll.hidden = w >= 0 || dice != null; ok.hidden = no.hidden = dice == null || w >= 0;
     }
     roll.addEventListener("click", () => { dice = 1 + Math.floor(Math.random() * 3); if (!queue.length) queue = shuffle(cardsOf(ex)); P.set(queue.shift()); draw(); });
     const end = good => { if (good) pos[turn] = Math.min(steps, pos[turn] + dice); dice = null; P.set(null); if (pos[turn] < steps) turn = (turn + 1) % names.length; draw(); };
     ok.addEventListener("click", () => end(true)); no.addEventListener("click", () => end(false));
     const bR = el("button", { class: "btn ghost", type: "button" }, "↺ Reset"); bR.addEventListener("click", reset);
-    r.body.append(status, board, P.box, el("div", { class: "controls" }, roll, ok, no, bR));
+    r.body.append(top, board, P.box, el("div", { class: "controls" }, roll, ok, no, bR, tc));
     reset();
   },
 
