@@ -2434,7 +2434,11 @@ const RENDER = {
         if (s.v[i] != null) placed[s.v[i]].append(el("div", { class: "sortchip" }, ex.items[i][0]));
       });
     }
-    r.body.append(list, table); paint();
+    /* ostatni kafelek rozciąga się na resztę wiersza, żeby krótszy rząd nie dostawał wyższych kafelków */
+    const fillLast = () => { const n = getComputedStyle(list).gridTemplateColumns.split(" ").length, last = list.lastElementChild; if (!last) return;
+      const rem = list.children.length % n; last.style.gridColumn = rem && n > 1 ? "span " + (n - rem + 1) : ""; };
+    r.body.append(list, table); paint(); fillLast();
+    if (window.ResizeObserver) new ResizeObserver(fillLast).observe(list);
     r.solvers = () => rows.map(([li], i) => () => { s.v[i] = ex.items[i][1]; save(); paint(); setState(li, "ok"); });
     addControls(r, () => {
       let ok = 0;

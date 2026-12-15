@@ -1696,3 +1696,7 @@ html[data-theme=dark] .cwin{background:#17212f;color:#e0e6ee}
 .gw{white-space:nowrap}
 .gw>input.gap,.gw>select.gapsel{max-width:calc(100% - 3ch)}
 .items.open.nonum{list-style:none;padding-left:0}
+.gsent .cw{display:inline;max-width:none;margin:0 2px;container-type:normal}
+html[data-theme=dark] .gtile.t2{--tc:#e7b25c}
+.gmain:empty{display:none}
+@media (max-width:600px){.sortlist li{grid-column:auto!important}}
