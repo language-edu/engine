@@ -1304,6 +1304,8 @@ const RENDER = {
       grid.append(el("div", { class: "pwc" }, el("div", { class: "pwi noselect" }, picEl(img, "photo " + (i + 1), ex.round)),
         el("div", { class: "pwrow" }, el("span", { class: "pwn" }, String(i + 1)), f, after ? el("span", { class: "pwa" }, after) : null)));
     });
+    if (ex.example) grid.prepend(el("div", { class: "pwc pwex" }, el("div", { class: "pwi noselect" }, picEl(ex.example[0], "example")), el("div", { class: "pwrow" }, el("span", { class: "exw" }, "Example: " + ex.example[1]))));
+    if (ex.cls) grid.classList.add(ex.cls);
     r.body.append(grid);
     r.solvers = () => fields.map(([f, alts]) => () => fill(f, alts));
     addControls(r, () => gradeFields(r, fields), () => { s.v = {}; save(); fields.forEach(([f]) => { f.value = ""; setState(f, ""); }); });
@@ -1341,20 +1343,27 @@ const RENDER = {
     let g = 0;
     ex.items.forEach(text => {
       const li = el("li");
-      text.split(/(\[[^\]]+\])/).forEach(part => {
+      const turns = /^[AB]: /.test(text) ? text.split("\n") : null, chat = turns ? el("div", { class: "chat" }) : null;
+      if (chat) li.append(chat);
+      (turns || [text]).forEach(turn => {
+      let tgt = li;
+      if (turns){ const who = turn[0]; turn = turn.slice(3); tgt = el("div", { class: "bbl" }); chat.append(el("div", { class: "msg" + (who === "B" ? " me" : "") }, el("span", { class: "who" }, who), tgt)); }
+      turn.split(/(\[[^\]]+\])/).forEach(part => {
         const m = part.match(/^\[(.+)\]$/);
-        if (!m){ if (single && !part.trim().replace(/[.!?]/g, "")) return; li.append(single ? el("span", { class: "stem" }, part.trim()) : part); return; }
-        const gi = g++; const opts = m[1].split("|");
-        const wrap = el("span", { class: "pg" + (opts.some(o => o.length > 26) || opts.join("").length > 36 ? " long" : "") });   /* długie odpowiedzi (A/B/C jak w egzaminie): jedna pod drugą, zawijane */
+        if (!m){ if (single && !part.trim().replace(/[.!?]/g, "")) return; tgt.append(single ? el("span", { class: "stem" }, part.trim()) : part); return; }
+        const gi = g++; const opts = m[1].split("|"); const gap = ex.gapped ? el("span", { class: "pgap" }) : null;
+        const wrap = el("span", { class: gap ? "pg gp" : "pg" + (opts.some(o => o.length > 26) || opts.join("").length > 36 ? " long" : "") });   /* długie odpowiedzi (A/B/C jak w egzaminie): jedna pod drugą, zawijane */
         const btns = opts.map((o, oi) => {
           const b = el("button", { type: "button", "aria-pressed": "false" }, o);
           b.addEventListener("click", () => { s.v[gi] = oi; save(); wrap.classList.remove("st-ok", "st-bad"); paint(); });
           return b;
         });
         btns.forEach((b, oi) => { wrap.append(b); if (oi < btns.length - 1) wrap.append(el("span", { class: "sl" }, "/")); });
-        const paint = () => btns.forEach((b, oi) => b.setAttribute("aria-pressed", s.v[gi] === oi));
-        paint(); groups.push([wrap, paint]); li.append(wrap);
+        const paint = () => { btns.forEach((b, oi) => b.setAttribute("aria-pressed", s.v[gi] === oi)); if (gap) gap.textContent = opts[s.v[gi]] || ""; };
+        paint(); groups.push([wrap, paint]); if (gap){ tgt.append(gap); li.gp = (li.gp || []).concat(wrap); } else tgt.append(wrap);
       });
+      });
+      (li.gp || []).forEach(w => li.append(w));
       ol.append(li);
     });
     r.body.append(ol);
@@ -2446,6 +2455,14 @@ const RENDER = {
       report(r, ok, rows.length, new Set(), ok < rows.length);
     }, () => { s.v = {}; save(); rows.forEach(([li]) => setState(li, "")); paint(); });
   },
+  cando(r){
+    const ex = r.ex, s = st(ex.id); s.v = s.v || {};
+    r.body.append(el("ul", { class: "cando noselect" }, ex.items.map((t, i) => {
+      const b = el("button", { type: "button", "aria-pressed": s.v[i] ? "true" : "false" }, el("span", { class: "cbx", "aria-hidden": "true" }, "✓"), el("span", null, (i + 1) + "  " + t));
+      b.addEventListener("click", () => { s.v[i] = !s.v[i]; b.setAttribute("aria-pressed", s.v[i] ? "true" : "false"); save(); });
+      return el("li", null, b);
+    })));
+  },
   ticks(r){
     const ex = r.ex, s = st(ex.id); s.v = s.v || {};
     if (ex.media) r.body.append(mediaBlock(ex.media));
@@ -2531,10 +2548,15 @@ const RENDER = {
   flashcards(r){
     const src = r.ex.from ? (EXERCISES.find(e => e.id === r.ex.from) || r.ex) : r.ex;
     const decks = (src.decks || []).filter(d => d.cards && d.cards.length);
+    const nav = decks.length > 1 && decks.every(d => d.lesson) ? el("div", { class: "fcnav" }) : null;
+    const lsGet = k => { try { return localStorage.getItem(k + ":" + location.pathname + ":" + r.ex.id); } catch (e) { return null; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k + ":" + location.pathname + ":" + r.ex.id, v); } catch (e) {} };
+    let fin = new Set(); try { fin = new Set(JSON.parse(lsGet("fcDone") || "[]")); } catch (e) {}
+    let paintNav = () => {};
     if (!decks.length) return;
     let di = 0, dir = "pl", queue = [], cur = null, flipped = false, known = 0, review = new Set(), hist = [];
     const bar = el("div", { class: "roles fcbar" });
-    const deckBtns = decks.length > 1 ? decks.map((d, i) => { const b = el("button", { type: "button" }, d.name + " (" + d.cards.length + ")"); b.addEventListener("click", () => { di = i; start(); }); return b; }) : [];
+    const deckBtns = !nav && decks.length > 1 ? decks.map((d, i) => { const b = el("button", { type: "button" }, d.name + " (" + d.cards.length + ")"); b.addEventListener("click", () => { di = i; start(); }); return b; }) : [];
     const bPL = el("button", { type: "button", title: "Polish on the front: say the English" }, "PL → EN");
     const bEN = el("button", { type: "button", title: "English on the front: say the meaning" }, "EN → PL");
     bPL.addEventListener("click", () => { dir = "pl"; start(); });
@@ -2578,7 +2600,25 @@ const RENDER = {
     ssB.addEventListener("click", () => { if (ss){ ssStop(); return; } ssB.textContent = "⏸ Stop"; ssStep(); ss = setInterval(ssStep, +ssSp.value); });
     ssSp.addEventListener("change", () => { if (ss){ clearInterval(ss); ss = setInterval(ssStep, +ssSp.value); } });
     const more = el("details", { class: "fcmore" }, el("summary", null, "More"), el("div", { class: "controls fcss" }, ssB, ssSp, listB));
-    const wrapFc = el("div", { class: "fc" }, bar, prog, el("div", { class: "fcmeta" }, count, autoCb, again), card, endBox, el("div", { class: "fcacts" }, prevB, flipB, no, yes), more, keysHint, listBox);
+    if (nav){
+      const own = decks.slice(), lessons = [...new Set(own.map(d => d.lesson))];
+      decks.push({ lesson: "All", name: "All cards", cards: own.flatMap(d => d.cards) });
+      const saved = +lsGet("fcDeck"); if (saved >= 0 && saved < decks.length) di = saved;
+      const id = d => d.lesson + "|" + d.name;
+      const pick = i => { ssStop(); di = i; lsSet("fcDeck", i); start(); };
+      const chip = (label, n, on, done, fn) => { const b = el("button", { type: "button", "aria-pressed": String(on) }, label, n ? el("small", null, " " + n) : null, done ? el("span", { class: "fcok", title: "Finished" }, " ✓") : null); b.addEventListener("click", fn); return b; };
+      paintNav = () => {
+        const cur = decks[di].lesson;
+        nav.innerHTML = "";
+        nav.append(el("div", { class: "fcles", role: "group", "aria-label": "Lesson" }, lessons.concat("All").map(l => {
+          const mine = decks.filter(d => d.lesson === l);
+          return chip(l, l === "All" ? "" : "", l === cur, l !== "All" && mine.every(d => fin.has(id(d))), () => pick(decks.indexOf(mine[0])));
+        })));
+        nav.append(el("div", { class: "fcsets", role: "group", "aria-label": "Set" }, decks.map((d, i) => d.lesson === cur ? chip(d.name, d.cards.length, i === di, fin.has(id(d)), () => pick(i)) : null).filter(Boolean)));
+      };
+      fin.mark = () => { fin.add(id(decks[di])); lsSet("fcDone", JSON.stringify([...fin])); paintNav(); };
+    }
+    const wrapFc = el("div", { class: "fc" }, nav, bar, prog, el("div", { class: "fcmeta" }, count, autoCb, again), card, endBox, el("div", { class: "fcacts" }, prevB, flipB, no, yes), more, keysHint, listBox);
     r.body.append(wrapFc);
     function drawList(){
       listBox.innerHTML = "";
@@ -2603,7 +2643,7 @@ const RENDER = {
     function unflip(){ card.classList.add("noanim"); card.classList.remove("flip"); void card.offsetWidth; card.classList.remove("noanim"); flipped = false; }
     function start(list){
       bPL.setAttribute("aria-pressed", dir === "pl"); bEN.setAttribute("aria-pressed", dir === "en");
-      deckBtns.forEach((b, i) => b.setAttribute("aria-pressed", i === di));
+      deckBtns.forEach((b, i) => b.setAttribute("aria-pressed", i === di)); paintNav();
       queue = shuffle(list || [...D().keys()]); known = 0; review = new Set(); hist = []; r.fcTotal = queue.length;
       if (listB && !listBox.hidden) drawList();
       next();
@@ -2614,7 +2654,7 @@ const RENDER = {
       prog.firstChild.style.width = (known / total * 100) + "%";
       count.textContent = TEACHER_MODE ? "Cards left: " + queue.length : known + " / " + total + " known" + (queue.length ? " · " + queue.length + " left" : "");
       if (!queue.length){
-        cur = null; card.hidden = true; endBox.hidden = false;
+        cur = null; card.hidden = true; endBox.hidden = false; if (fin.mark) fin.mark();
         flipB.hidden = yes.hidden = no.hidden = true; again.hidden = false;
         if (TEACHER_MODE){
           endBox.append(el("div", { class: "scq" }, "✅ Done!"));
